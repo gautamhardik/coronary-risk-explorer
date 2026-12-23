@@ -32,6 +32,7 @@ ENV/
 
 # Pytest / coverage
 .pytest_cache/
+.ruff_cache/
 .coverage
 htmlcov/
 
@@ -41,13 +42,6 @@ htmlcov/
 .DS_Store
 Thumbs.db
 .claude/
-
-# Temporary run/patch scripts
-run_final_hyperparameters.py
-patch_nb5.py
-patch_nb6.py
-update_outputs.py
-build_nb6.py
 
 # Vendored front-end libraries must be committed (three.js lives under a build/ folder)
 !frontend/vendor/**/build/

@@ -1,5 +1,5 @@
-# Full research environment for Notebooks 1-8 (Python 3.13.9). Includes the serving requirements.
--r backend/requirements.txt
+# Full research environment for Notebooks 1-8 (Python 3.13.9). Includes the serving and test requirements.
+-r requirements-dev.txt
 optuna==4.9.0
 lightgbm==4.6.0
 catboost==1.2.10

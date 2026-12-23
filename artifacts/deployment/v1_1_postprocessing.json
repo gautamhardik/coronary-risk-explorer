@@ -15,7 +15,7 @@
         "fitted_on": "5x5 repeated OOF predictions, 242 development patients"
       },
       "operating_threshold": 0.5622685551643372,
-      "threshold_rule": "highest threshold with development sensitivity >= 0.90 (rule-out safety)",
+      "threshold_rule": "highest threshold with development sensitivity >= 0.90",
       "development_nested_cv": {
         "v1_shipped_at_0.50": {
           "ROC_AUC": 0.9285,

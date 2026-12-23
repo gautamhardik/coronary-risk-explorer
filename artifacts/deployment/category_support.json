@@ -1,0 +1,140 @@
+{
+ "development_patients": 242,
+ "counts": {
+  "CRF": {
+   "N": 237,
+   "Y": 5
+  },
+  "CVA": {
+   "N": 237,
+   "Y": 5
+  },
+  "Airway disease": {
+   "N": 235,
+   "Y": 7
+  },
+  "Thyroid Disease": {
+   "N": 235,
+   "Y": 7
+  },
+  "CHF": {
+   "N": 241,
+   "Y": 1
+  },
+  "DLP": {
+   "N": 153,
+   "Y": 89
+  },
+  "Weak Peripheral Pulse": {
+   "N": 237,
+   "Y": 5
+  },
+  "Lung rales": {
+   "N": 234,
+   "Y": 8
+  },
+  "Systolic Murmur": {
+   "N": 210,
+   "Y": 32
+  },
+  "Diastolic Murmur": {
+   "N": 234,
+   "Y": 8
+  },
+  "Dyspnea": {
+   "N": 138,
+   "Y": 104
+  },
+  "Atypical": {
+   "N": 167,
+   "Y": 75
+  },
+  "Nonanginal": {
+   "N": 231,
+   "Y": 11
+  },
+  "LowTH Ang": {
+   "N": 241,
+   "Y": 1
+  },
+  "LVH": {
+   "N": 224,
+   "Y": 18
+  },
+  "Poor R Progression": {
+   "N": 237,
+   "Y": 5
+  },
+  "DM": {
+   "0": 165,
+   "1": 77
+  },
+  "HTN": {
+   "0": 103,
+   "1": 139
+  },
+  "Current Smoker": {
+   "0": 197,
+   "1": 45
+  },
+  "EX-Smoker": {
+   "0": 233,
+   "1": 9
+  },
+  "FH": {
+   "0": 202,
+   "1": 40
+  },
+  "Edema": {
+   "0": 233,
+   "1": 9
+  },
+  "Typical Chest Pain": {
+   "0": 111,
+   "1": 131
+  },
+  "Q Wave": {
+   "0": 232,
+   "1": 10
+  },
+  "St Elevation": {
+   "0": 231,
+   "1": 11
+  },
+  "St Depression": {
+   "0": 187,
+   "1": 55
+  },
+  "Tinversion": {
+   "0": 175,
+   "1": 67
+  },
+  "Sex": {
+   "Female": 102,
+   "Male": 140
+  },
+  "BBB": {
+   "LBBB": 12,
+   "N": 223,
+   "RBBB": 7
+  },
+  "VHD": {
+   "Moderate": 19,
+   "N": 98,
+   "Severe": 9,
+   "mild": 116
+  },
+  "Function Class": {
+   "0": 169,
+   "2": 60,
+   "3": 13
+  },
+  "Region RWMA": {
+   "0": 174,
+   "1": 21,
+   "2": 25,
+   "3": 11,
+   "4": 11
+  }
+ }
+}

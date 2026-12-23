@@ -1,0 +1,13 @@
+{
+  "three/build/three.module.min.js": "sha384-IDC7sAMAIMB/TZ6dgKKPPAKZ2bXXXP8+FBMBC8cU319eBhKITx+PaalhfDkDNH28",
+  "three/examples/jsm/controls/OrbitControls.js": "sha384-aJoe4qqS/DgF2jh9njAuvA6QIveJYoCuYOfYjdFY8P3eawzmc9bEQ40jq2TvOyuP",
+  "three/examples/jsm/environments/RoomEnvironment.js": "sha384-9ItPPH2vgKbkvgrqTKq7ptGYe+WuAnqlZtlqleJW4/CJjnM5R7C+efD6iS7ADPJ9",
+  "three/examples/jsm/loaders/GLTFLoader.js": "sha384-Lq1Wl94so5JCKGDvezrdVMJhdeKQkwb8iwRo59QrPPd61CnrCJZLxYmFlQ8ZuOKR",
+  "three/examples/jsm/renderers/CSS2DRenderer.js": "sha384-9CXQqRjuKfYvfHem9p/LPU6b7PaeeiDuC/gp1qRz3bEV9txWG5wi9XhrkE/0/Dn9",
+  "three/examples/jsm/utils/BufferGeometryUtils.js": "sha384-wOjwauvHlJO7K6APr7FmMGH2nupQa3Ndzas9bJZhsAMOK055efJud8ns4aYmASKv",
+  "gsap/index.js": "sha384-CXonANN5Q5Pae0kOCXGnbY2891Skh1oEA3KdyFrgl5A+9HbgTfL39dJzkIbDN/y8",
+  "gsap/gsap-core.js": "sha384-XDwKydO5jn3iq1X9bPtpysv+OnwM177VnImvUWy02ocrXFD4FwAFLzVwsXV4SxZw",
+  "gsap/CSSPlugin.js": "sha384-oKyHECOP3meKRCINSz3zIjedU+A3qKtOaTInP2gE+6e3u4B1HUk8bD1FGbDQEXJX",
+  "gsap/ScrollTrigger.js": "sha384-WW4mqizgtRZ/H3kF9Ft+qKKnlEWB1szkNS9ugP0c5qOYKfxOFOS/4S3VcSdkPd4R",
+  "gsap/Observer.js": "sha384-QX956+0RnoQ+7makHXvXM64N7Rja/60VZYnytkYSJOAkpYs3dRqsRiSABqsg+Pf+"
+}

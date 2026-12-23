@@ -7,19 +7,32 @@
   <meta name="description" content="Explainable estimates of coronary artery stenosis (LAD, LCX, RCA) from routine clinical data, shown on 3D anatomy. Decision support and education only.">
   <meta property="og:title" content="Coronary Risk Explorer">
   <meta property="og:description" content="See coronary risk, artery by artery: calibrated, explainable estimates on 3D anatomy.">
-  <meta name="theme-color" content="#0d0b0b">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%231b1515'/%3E%3Cpath d='M5.5 17.5h5l2.2-5.5 3.6 10 3-7.5 1.7 3h5.5' fill='none' stroke='%23ea6a4f' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <meta name="theme-color" content="#05060a">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%230b0d16'/%3E%3Cpath d='M5.5 17.5h5l2.2-5.5 3.6 10 3-7.5 1.7 3h5.5' fill='none' stroke='%23ff4d5e' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
   <script>document.documentElement.classList.add('js');</script>
-  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="vendor/fonts/fonts.css">
   <link rel="stylesheet" href="css/landing.css">
-  <script src="js/deps.js"></script>   <!-- CDN when reachable, /vendor otherwise -->
+  <script type="importmap">
+    { "imports": {
+      "three": "./vendor/three/build/three.module.min.js",
+      "three/addons/": "./vendor/three/examples/jsm/",
+      "gsap": "./vendor/gsap/index.js",
+      "gsap/": "./vendor/gsap/"
+    } }
+  </script>
+  <link rel="modulepreload" href="vendor/gsap/index.js">
+  <link rel="modulepreload" href="vendor/gsap/ScrollTrigger.js">
 </head>
 <body class="landing">
   <a class="skip-link" href="#main">Skip to content</a>
+  <div class="loader" aria-hidden="true">
+    <svg viewBox="0 0 320 80"><path pathLength="1" d="M0 46h92l10-14 10 14h22l8 9 14-52 14 66 9-23h30l12-12 13 12h86"/></svg>
+    <span>Coronary Risk Explorer</span>
+  </div>
   <canvas id="stage" aria-hidden="true"></canvas>
   <div class="vignette" aria-hidden="true"></div>
   <div class="grain" aria-hidden="true"></div>
+  <div class="progress" aria-hidden="true"><i id="progress-bar"></i></div>
 
   <header class="nav">
     <a class="brand" href="#top">
@@ -33,7 +46,7 @@
       <a href="#evidence">Evidence</a>
     </nav>
     <button class="icon-btn sound-btn" id="sound-btn" type="button" aria-pressed="false" aria-label="Heartbeat sound"><svg viewBox="0 0 24 24" aria-hidden="true"></svg></button>
-    <a class="btn btn-small" href="app.html">Open the explorer</a>
+    <a class="btn btn-small" href="app.html"><span>Open the explorer</span></a>
   </header>
 
   <main id="main">
@@ -46,23 +59,35 @@
         </h1>
         <p class="lede" data-reveal>Four models read 54 routine measurements (symptoms, ECG, echocardiography and blood tests) and estimate the chance of significant narrowing in each major coronary artery. The estimates are drawn onto real 3D anatomy and explained measurement by measurement.</p>
         <div class="cta-row" data-reveal>
-          <a class="btn" href="app.html">Open the explorer <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a>
+          <a class="btn" data-magnetic href="app.html"><span>Open the explorer</span> <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a>
           <a class="link" href="#anatomy">How it reads the heart</a>
         </div>
+        <ul class="hero-tags" data-reveal aria-label="At a glance">
+          <li>Calibrated probabilities</li><li>Exact SHAP explanations</li><li>Real 3D anatomy</li>
+        </ul>
       </div>
 
       <aside class="readout glass" id="readout" aria-live="polite" data-reveal>
         <div class="readout-head">
           <span class="mono tiny">Example patient</span>
-          <span class="tiny muted" id="readout-note">Development cohort · outcome hidden</span>
+          <span class="tiny muted" id="readout-note">Training patient · outcome hidden</span>
         </div>
         <div class="readout-cad">
           <span class="muted small">Overall CAD</span>
           <span class="mono big" id="readout-cad">—</span>
         </div>
         <ul class="readout-rows" id="readout-rows"></ul>
+        <div class="readout-warnings tiny" id="readout-warnings" hidden></div>
         <div class="tryit" id="tryit" aria-busy="true"></div>
       </aside>
+
+      <a class="scroll-cue" href="#anatomy" aria-label="Scroll to the anatomy section">
+        <svg viewBox="0 0 120 120" aria-hidden="true">
+          <defs><path id="cue-circle" d="M60 60m-46 0a46 46 0 1 1 92 0a46 46 0 1 1-92 0"/></defs>
+          <text><textPath href="#cue-circle" textLength="282">Scroll · Trace each artery · Scroll · Trace each artery ·</textPath></text>
+        </svg>
+        <i aria-hidden="true"></i>
+      </a>
 
       <div class="ecg" aria-hidden="true">
         <svg id="ecg-svg" preserveAspectRatio="none"><path id="ecg-path"/></svg>
@@ -74,6 +99,11 @@
         <p><strong>For decision support and education only.</strong> Not a diagnostic device or a substitute for clinical assessment or coronary angiography.</p>
       </div>
     </section>
+
+    <div class="marquee" aria-hidden="true">
+      <div class="marquee-row" data-dir="-1"><span>Left anterior descending</span><i></i><span><em>Left circumflex</em></span><i></i><span>Right coronary</span><i></i><span><em>Overall CAD</em></span><i></i><span>Left anterior descending</span><i></i><span><em>Left circumflex</em></span><i></i><span>Right coronary</span><i></i><span><em>Overall CAD</em></span><i></i></div>
+      <div class="marquee-row outline" data-dir="1"><span>Calibrated</span><i></i><span>Explained</span><i></i><span>Tested once</span><i></i><span>Honest about limits</span><i></i><span>Calibrated</span><i></i><span>Explained</span><i></i><span>Tested once</span><i></i><span>Honest about limits</span><i></i></div>
+    </div>
 
     <section class="anatomy" id="anatomy" aria-labelledby="anatomy-title">
       <div class="section-head">
@@ -90,9 +120,9 @@
           <p class="eyebrow">02 · Method</p>
           <h2 id="method-title">From a clinic visit to a <em>calibrated</em> estimate.</h2>
           <dl class="facts">
-            <div><dt class="mono" data-count="303">303</dt><dd>patients, Z-Alizadeh Sani cohort</dd></div>
-            <div><dt class="mono" data-count="54">54</dt><dd>routine measurements</dd></div>
-            <div><dt class="mono" data-count="4">4</dt><dd>models</dd></div>
+            <div><dt class="mono">303</dt><dd>patients, Z-Alizadeh Sani cohort</dd></div>
+            <div><dt class="mono">54</dt><dd>routine measurements</dd></div>
+            <div><dt class="mono">4</dt><dd>models</dd></div>
           </dl>
         </div>
         <ol class="timeline">
@@ -127,9 +157,11 @@
     </section>
 
     <section class="closing" aria-labelledby="closing-title">
+      <div class="closing-rings" aria-hidden="true"><i></i><i></i><i></i></div>
       <h2 id="closing-title">Explore a patient <em>in 3D.</em></h2>
       <p class="muted">Enter measurements, rotate the heart, choose your decision threshold and see why each estimate moved.</p>
-      <a class="btn" href="app.html">Open the explorer <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a>
+      <a class="btn btn-big" data-magnetic href="app.html"><span>Open the explorer</span> <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a>
+      <p class="tiny hint-click">Tip: click anywhere on the page to make the heart beat.</p>
     </section>
   </main>
 
@@ -138,6 +170,6 @@
     <p class="muted">Anatomy: BodyParts3D, © The Database Center for Life Science, licensed under CC Attribution 4.0 International (meshes simplified and recoloured). Data: Z-Alizadeh Sani dataset, UCI Machine Learning Repository. Multimodal AI Hackathon 2026 · Track A.</p>
   </footer>
 
-  <script>startApp('js/landing.js', ['gsap/index.js', 'gsap/ScrollTrigger.js']);</script>
+  <script type="module" src="js/landing.js"></script>
 </body>
 </html>

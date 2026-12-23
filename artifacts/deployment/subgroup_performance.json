@@ -1,0 +1,367 @@
+{
+ "data": "Development cohort only (242 patients), nested out-of-fold predictions. The holdout was not used.",
+ "threshold": "served v1.1 default operating thresholds",
+ "caution": "Subgroups are small and intervals are wide; absence of a visible gap is not evidence of equal performance.",
+ "rows": [
+  {
+   "target": "Cath",
+   "attribute": "Sex",
+   "group": "Male",
+   "n": 140,
+   "prevalence": 0.736,
+   "mean_predicted": 0.718,
+   "roc_auc": 0.899,
+   "roc_auc_ci95": [
+    0.835,
+    0.953
+   ],
+   "sensitivity": 0.866,
+   "specificity": 0.746
+  },
+  {
+   "target": "Cath",
+   "attribute": "Sex",
+   "group": "Female",
+   "n": 102,
+   "prevalence": 0.686,
+   "mean_predicted": 0.718,
+   "roc_auc": 0.958,
+   "roc_auc_ci95": [
+    0.919,
+    0.989
+   ],
+   "sensitivity": 0.949,
+   "specificity": 0.781
+  },
+  {
+   "target": "Cath",
+   "attribute": "Age",
+   "group": "Under 60",
+   "n": 135,
+   "prevalence": 0.585,
+   "mean_predicted": 0.6,
+   "roc_auc": 0.917,
+   "roc_auc_ci95": [
+    0.877,
+    0.963
+   ],
+   "sensitivity": 0.833,
+   "specificity": 0.818
+  },
+  {
+   "target": "Cath",
+   "attribute": "Age",
+   "group": "60 and over",
+   "n": 107,
+   "prevalence": 0.879,
+   "mean_predicted": 0.866,
+   "roc_auc": 0.88,
+   "roc_auc_ci95": [
+    0.76,
+    0.972
+   ],
+   "sensitivity": 0.955,
+   "specificity": 0.523
+  },
+  {
+   "target": "Cath",
+   "attribute": "Diabetes",
+   "group": "No",
+   "n": 165,
+   "prevalence": 0.636,
+   "mean_predicted": 0.65,
+   "roc_auc": 0.913,
+   "roc_auc_ci95": [
+    0.877,
+    0.958
+   ],
+   "sensitivity": 0.865,
+   "specificity": 0.8
+  },
+  {
+   "target": "Cath",
+   "attribute": "Diabetes",
+   "group": "Yes",
+   "n": 77,
+   "prevalence": 0.883,
+   "mean_predicted": 0.863,
+   "roc_auc": 0.937,
+   "roc_auc_ci95": [
+    0.881,
+    0.989
+   ],
+   "sensitivity": 0.953,
+   "specificity": 0.511
+  },
+  {
+   "target": "LAD",
+   "attribute": "Sex",
+   "group": "Male",
+   "n": 140,
+   "prevalence": 0.621,
+   "mean_predicted": 0.603,
+   "roc_auc": 0.853,
+   "roc_auc_ci95": [
+    0.792,
+    0.917
+   ],
+   "sensitivity": 0.825,
+   "specificity": 0.736
+  },
+  {
+   "target": "LAD",
+   "attribute": "Sex",
+   "group": "Female",
+   "n": 102,
+   "prevalence": 0.549,
+   "mean_predicted": 0.575,
+   "roc_auc": 0.836,
+   "roc_auc_ci95": [
+    0.76,
+    0.92
+   ],
+   "sensitivity": 0.868,
+   "specificity": 0.73
+  },
+  {
+   "target": "LAD",
+   "attribute": "Age",
+   "group": "Under 60",
+   "n": 135,
+   "prevalence": 0.467,
+   "mean_predicted": 0.477,
+   "roc_auc": 0.876,
+   "roc_auc_ci95": [
+    0.815,
+    0.937
+   ],
+   "sensitivity": 0.79,
+   "specificity": 0.844
+  },
+  {
+   "target": "LAD",
+   "attribute": "Age",
+   "group": "60 and over",
+   "n": 107,
+   "prevalence": 0.748,
+   "mean_predicted": 0.735,
+   "roc_auc": 0.719,
+   "roc_auc_ci95": [
+    0.606,
+    0.83
+   ],
+   "sensitivity": 0.882,
+   "specificity": 0.437
+  },
+  {
+   "target": "LAD",
+   "attribute": "Diabetes",
+   "group": "No",
+   "n": 165,
+   "prevalence": 0.552,
+   "mean_predicted": 0.542,
+   "roc_auc": 0.892,
+   "roc_auc_ci95": [
+    0.851,
+    0.945
+   ],
+   "sensitivity": 0.813,
+   "specificity": 0.827
+  },
+  {
+   "target": "LAD",
+   "attribute": "Diabetes",
+   "group": "Yes",
+   "n": 77,
+   "prevalence": 0.675,
+   "mean_predicted": 0.696,
+   "roc_auc": 0.702,
+   "roc_auc_ci95": [
+    0.576,
+    0.833
+   ],
+   "sensitivity": 0.892,
+   "specificity": 0.456
+  },
+  {
+   "target": "LCX",
+   "attribute": "Sex",
+   "group": "Male",
+   "n": 140,
+   "prevalence": 0.429,
+   "mean_predicted": 0.414,
+   "roc_auc": 0.767,
+   "roc_auc_ci95": [
+    0.7,
+    0.852
+   ],
+   "sensitivity": 0.767,
+   "specificity": 0.63
+  },
+  {
+   "target": "LCX",
+   "attribute": "Sex",
+   "group": "Female",
+   "n": 102,
+   "prevalence": 0.324,
+   "mean_predicted": 0.351,
+   "roc_auc": 0.679,
+   "roc_auc_ci95": [
+    0.568,
+    0.794
+   ],
+   "sensitivity": 0.63,
+   "specificity": 0.632
+  },
+  {
+   "target": "LCX",
+   "attribute": "Age",
+   "group": "Under 60",
+   "n": 135,
+   "prevalence": 0.274,
+   "mean_predicted": 0.286,
+   "roc_auc": 0.731,
+   "roc_auc_ci95": [
+    0.643,
+    0.83
+   ],
+   "sensitivity": 0.508,
+   "specificity": 0.81
+  },
+  {
+   "target": "LCX",
+   "attribute": "Age",
+   "group": "60 and over",
+   "n": 107,
+   "prevalence": 0.523,
+   "mean_predicted": 0.515,
+   "roc_auc": 0.644,
+   "roc_auc_ci95": [
+    0.547,
+    0.758
+   ],
+   "sensitivity": 0.857,
+   "specificity": 0.286
+  },
+  {
+   "target": "LCX",
+   "attribute": "Diabetes",
+   "group": "No",
+   "n": 165,
+   "prevalence": 0.339,
+   "mean_predicted": 0.346,
+   "roc_auc": 0.753,
+   "roc_auc_ci95": [
+    0.682,
+    0.835
+   ],
+   "sensitivity": 0.675,
+   "specificity": 0.699
+  },
+  {
+   "target": "LCX",
+   "attribute": "Diabetes",
+   "group": "Yes",
+   "n": 77,
+   "prevalence": 0.481,
+   "mean_predicted": 0.477,
+   "roc_auc": 0.659,
+   "roc_auc_ci95": [
+    0.559,
+    0.79
+   ],
+   "sensitivity": 0.784,
+   "specificity": 0.445
+  },
+  {
+   "target": "RCA",
+   "attribute": "Sex",
+   "group": "Male",
+   "n": 140,
+   "prevalence": 0.436,
+   "mean_predicted": 0.398,
+   "roc_auc": 0.694,
+   "roc_auc_ci95": [
+    0.617,
+    0.786
+   ],
+   "sensitivity": 0.672,
+   "specificity": 0.618
+  },
+  {
+   "target": "RCA",
+   "attribute": "Sex",
+   "group": "Female",
+   "n": 102,
+   "prevalence": 0.324,
+   "mean_predicted": 0.379,
+   "roc_auc": 0.744,
+   "roc_auc_ci95": [
+    0.65,
+    0.846
+   ],
+   "sensitivity": 0.739,
+   "specificity": 0.594
+  },
+  {
+   "target": "RCA",
+   "attribute": "Age",
+   "group": "Under 60",
+   "n": 135,
+   "prevalence": 0.267,
+   "mean_predicted": 0.308,
+   "roc_auc": 0.732,
+   "roc_auc_ci95": [
+    0.637,
+    0.837
+   ],
+   "sensitivity": 0.539,
+   "specificity": 0.81
+  },
+  {
+   "target": "RCA",
+   "attribute": "Age",
+   "group": "60 and over",
+   "n": 107,
+   "prevalence": 0.542,
+   "mean_predicted": 0.493,
+   "roc_auc": 0.56,
+   "roc_auc_ci95": [
+    0.459,
+    0.675
+   ],
+   "sensitivity": 0.793,
+   "specificity": 0.196
+  },
+  {
+   "target": "RCA",
+   "attribute": "Diabetes",
+   "group": "No",
+   "n": 165,
+   "prevalence": 0.309,
+   "mean_predicted": 0.346,
+   "roc_auc": 0.698,
+   "roc_auc_ci95": [
+    0.623,
+    0.786
+   ],
+   "sensitivity": 0.58,
+   "specificity": 0.696
+  },
+  {
+   "target": "RCA",
+   "attribute": "Diabetes",
+   "group": "Yes",
+   "n": 77,
+   "prevalence": 0.558,
+   "mean_predicted": 0.485,
+   "roc_auc": 0.648,
+   "roc_auc_ci95": [
+    0.54,
+    0.778
+   ],
+   "sensitivity": 0.833,
+   "specificity": 0.306
+  }
+ ]
+}

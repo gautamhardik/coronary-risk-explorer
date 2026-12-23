@@ -11,6 +11,8 @@ from .model_registry import ModelRegistry
 
 logger = logging.getLogger(__name__)
 
+ADDITIVITY_TOLERANCE = 1e-3   # native units; exact TreeExplainer values stay orders of magnitude below this
+
 
 def build_feature_map(preprocessor) -> List[Dict[str, str]]:
     """Map every transformed column to its raw source feature using the fitted ColumnTransformer structure."""
@@ -53,7 +55,7 @@ class SHAPService:
 
         if not SHAP_MAPPING_PATH.exists():
             raise FileNotFoundError(f"Missing SHAP mapping at {SHAP_MAPPING_PATH}")
-        saved_mapping = json.loads(SHAP_MAPPING_PATH.read_text())
+        saved_mapping = json.loads(SHAP_MAPPING_PATH.read_text(encoding="utf-8"))
 
         for target in TARGET_NAMES:
             pipe = registry.get_pipeline(target)
@@ -86,11 +88,13 @@ class SHAPService:
         else:
             phi, base = shap_raw[0], float(expected[0])
 
-        if abs(base + phi.sum() - model_output) > 1e-3:
-            logger.warning(f"SHAP additivity check failed for {target}: {base + phi.sum():.5f} vs {model_output:.5f}")
+        total = base + float(phi.sum())
+        if not abs(total - model_output) <= ADDITIVITY_TOLERANCE:   # also catches NaN
+            # Values that do not add up to the prediction do not explain it: fail the request instead of showing them.
+            raise RuntimeError(f"SHAP additivity check failed for {target}: {total:.5f} vs {model_output:.5f}")
 
         by_source: Dict[str, float] = {}
-        for r, value in zip(self.feature_maps[target], phi):
+        for r, value in zip(self.feature_maps[target], phi, strict=True):
             by_source[r["source_feature"]] = by_source.get(r["source_feature"], 0.0) + float(value)
         total_abs = sum(abs(v) for v in by_source.values()) or 1.0
 
@@ -107,6 +111,7 @@ class SHAPService:
 
         return {
             "target": target,
+            "explains": "model output before calibration",
             "attribution_units": self.units[target],
             "base_value": round(base, 5),
             "model_output": round(model_output, 5),

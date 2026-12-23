@@ -124,8 +124,8 @@ export function renderExplain(el, { prediction, target, onTarget }) {
       divergingChart(contribs, exp.attribution_units),
       h('p', { class: 'small muted' },
         `Bars show each measurement's share of the total SHAP attribution for this patient (top 10 of ${contribs.length}). `,
-        `Exact TreeExplainer values are in ${UNIT_TEXT[exp.attribution_units] || exp.attribution_units}; `,
-        'they describe what drives the model, not biological causes.')),
+        `Exact TreeExplainer values are in ${UNIT_TEXT[exp.attribution_units] || exp.attribution_units} and add up to the model's output before calibration, not to the calibrated ${Math.round(prob * 100)}%; calibration rescales the output without changing the direction of any factor. `,
+        'They describe what drives the model, not biological causes.')),
     h('div', { class: 'section' }, h('h3', {}, 'Contribution by clinical domain'), domainBars(contribs)),
     h('div', { class: 'section' }, h('h3', {}, 'Physiological breakdown'), breakdownTable(contribs, rerender)));
 }

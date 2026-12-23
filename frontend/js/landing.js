@@ -1,5 +1,6 @@
 // Landing page: scroll story around the 3D heart. All numbers come from the API (example development patient,
 // one-time holdout metrics), so the page never shows invented values.
+import { isLite } from './ui/lite.js';   // first: decides whether the effects run at all
 import { api } from './api.js';
 import { SYSTEMS, SYSTEM_ORDER } from './config/anatomy.js';
 import { LABELS, formatValue } from './config/features.js';
@@ -24,15 +25,14 @@ const state = { perf: null, example: null, pred: null, section: 'top' };
 
 async function loadMotion() {
   if (reduced) return;
-  // Content stays hidden until the intro runs, so never wait long for the CDN.
+  // Content stays hidden until the intro runs, so never wait long for the library.
   const timeout = new Promise((_, reject) => setTimeout(() => reject(new Error('motion timeout')), 4000));
   try {
     const [core, st] = await Promise.race([Promise.all([import('gsap'), import('gsap/ScrollTrigger.js')]), timeout]);
     gsap = core.gsap;
     ScrollTrigger = st.ScrollTrigger;
     gsap.registerPlugin(ScrollTrigger);
-  } catch (e) {
-    window.depsFailed?.(e);
+  } catch {
     gsap = null;
     ScrollTrigger = null;
   }
@@ -55,7 +55,6 @@ async function initStage() {
     if (gsap) gsap.from(scene.pose, { scale: scene.pose.scale * 0.6, duration: 1.8, ease: 'expo.out' });
     if (state.pred) paintHeart();
   } catch (e) {
-    if (window.depsFailed?.(e)) return;   // CDN module failed: the page reloads with the local copies
     console.warn('3D stage unavailable', e);
     $('#stage').remove();
   }
@@ -73,32 +72,24 @@ function faceSystem(sys) {
 }
 
 const POSES = {
-  top: { stage: '', pose: { x: 0.26, y: -0.06, scale: 0.8, rotX: 0.08, rotY: 0 }, spin: 1 },   // between the copy and the example card
-  anatomy: { stage: '', pose: { x: 0.4, y: 0, scale: 1.18, rotX: 0.05 }, spin: 0 },
-  method: { stage: 'dim', pose: { x: -0.35, y: 0, scale: 0.95, rotX: 0.1, rotY: 0 }, spin: 0.6 },
-  explain: { stage: 'dim', pose: { x: 0.35, y: 0, scale: 0.95, rotX: 0.1 }, spin: 0.4 },
-  evidence: { stage: 'hidden', pose: { x: 0, y: 0, scale: 0.8 }, spin: 0.3 },
-  closing: { stage: 'soft', pose: { x: 0, y: -0.3, scale: 0.85, rotX: 0.05, rotY: 0 }, spin: 1 },
+  top: { stage: '', pose: { x: 0.3, y: 0.03, scale: 1.5, rotX: 0.08, rotY: 0 }, spin: 1 },   // right of the copy, behind the example card's edge
+  anatomy: { stage: '', pose: { x: 0.42, y: 0, scale: 1.5, rotX: 0.05 }, spin: 0 },
+  method: { stage: 'dim', pose: { x: 0.98, y: -0.1, scale: 2.0, rotX: 0.1, rotY: 0 }, spin: 0.6 },      // peeks in from the right edge
+  explain: { stage: 'dim', pose: { x: -0.98, y: -0.25, scale: 2.0, rotX: 0.1 }, spin: 0.4 },            // and from the left
+  evidence: { stage: 'hidden', pose: { x: 0, y: -1.0, scale: 2.5 }, spin: 0.3 },                        // rises from below as a backdrop
+  closing: { stage: 'dim', pose: { x: 0, y: 0.02, scale: 1.55, rotX: 0.05, rotY: 0 }, spin: 1 },
 };
 
-// Hero: centre the heart in the free space between the intro paragraph and the example card, measured from the
-// layout (the copy column is centred and capped in width while the canvas spans the whole window).
-// The heart's on-screen width is about 0.35 x viewport height x pose.scale, so it is scaled down to fit narrow gaps.
-const HERO_MAX_SCALE = 1.0;   // the heart grows into the gap between the copy and the card, up to this size
-
+// Hero: the heart is sized from the window height (its on-screen width is about 0.35 x viewport height x scale), so
+// on narrower desktop windows it shrinks rather than covering the copy.
 function heroPose() {
   const base = POSES.top.pose;
-  const lede = $('.hero .lede')?.getBoundingClientRect();
-  const card = $('#readout')?.getBoundingClientRect();
-  if (!lede || !card || !card.width) return { x: base.x, scale: base.scale };
-  // the copy's right edge: the paragraph, or the headline's text where it runs further (wide screens)
-  const copyRight = Math.max(lede.right, ...[...document.querySelectorAll('.hero .display .line > *')].map(el => el.getBoundingClientRect().right));
-  if (card.left <= copyRight) return { x: base.x, scale: base.scale };
-  const gap = card.left - copyRight;
-  return {
-    x: ((copyRight + card.left) / 2 / window.innerWidth) * 2 - 1,
-    scale: Math.max(0.55, Math.min(HERO_MAX_SCALE, (gap * 0.9) / (0.35 * window.innerHeight))),
-  };
+  const w = window.innerWidth, h = window.innerHeight;
+  const scale = Math.max(0.95, Math.min(base.scale, (w * 0.36) / (0.35 * h)));
+  // Clear of the headline (measured, since the copy column is centred on wide screens), but not lost behind the card.
+  const copyRight = Math.max(0, ...[...document.querySelectorAll('.hero .display .line > *')].map(el => el.getBoundingClientRect().right));
+  const clear = ((copyRight + 0.24 * h * scale) / w) * 2 - 1;
+  return { x: Math.max(base.x, Math.min(0.37, clear)), scale };
 }
 
 function applySection(id, instant = false) {
@@ -109,7 +100,7 @@ function applySection(id, instant = false) {
   if (!scene) return;
   const pose = { ...cfg.pose };
   if (id === 'top' && !narrow()) Object.assign(pose, heroPose());
-  if (narrow()) { pose.x = 0; pose.y = id === 'top' ? 0.12 : 0; pose.scale = (pose.scale || 1) * 0.8; }
+  if (narrow()) { pose.x = 0; pose.y = id === 'top' ? 0.12 : 0; pose.scale = Math.min(1.05, (pose.scale || 1) * 0.7); }
   if (id !== 'anatomy') scene.setFocus(null);
   scene.pose.spin = reduced ? 0 : cfg.spin;
   if (instant) Object.assign(scene.pose, pose); else tween(scene.pose, pose);
@@ -156,6 +147,14 @@ function renderReadout() {
       h('span', { class: 'bar' }, h('i', { style: { width: pct(v, 1), background: heatColor(v) } })),
       h('span', { class: 'v' }, pct(v))));
   }
+  // The same cautions the explorer shows. Group-level ones are spelled out; those about single inputs can be opened.
+  const box = clear($('#readout-warnings'));
+  box.hidden = !p.reliability_warnings.length && !p.input_warnings.length;
+  for (const w of p.reliability_warnings) box.append(h('p', {}, w));
+  if (p.input_warnings.length) {
+    box.append(h('details', {}, h('summary', {}, `${p.input_warnings.length} caution${p.input_warnings.length > 1 ? 's' : ''} about the inputs`),
+      p.input_warnings.map(w => h('p', {}, w))));
+  }
   if (gsap) gsap.from('#readout-rows .bar i', { scaleX: 0, duration: 1.2, stagger: 0.12, ease: 'power3.out', delay: 0.4 });
 }
 
@@ -165,7 +164,7 @@ const CHEST = [
   ['atypical', 'Atypical', { 'Typical Chest Pain': 0, Atypical: 'Y', Nonanginal: 'N' }],
   ['nonanginal', 'Non-anginal', { 'Typical Chest Pain': 0, Atypical: 'N', Nonanginal: 'Y' }],
 ];
-let whatIf = null, whatIfTimer = null, whatIfCtl = null, whatIfDirty = false;
+let whatIf = null, whatIfTimer = null, whatIfCtl = null, whatIfDirty = false, whatIfStaleTimer = null;
 
 function renderTryIt() {
   const base = state.example.features;
@@ -191,32 +190,51 @@ function renderTryIt() {
   box.removeAttribute('aria-busy');
 }
 
+/** Mark the example card as not matching the controls (`note` = why), or as current again (null). */
+function setReadoutStale(note) {
+  clearTimeout(whatIfStaleTimer);
+  whatIfStaleTimer = null;
+  document.body.classList.toggle('estimates-stale', !!note);
+  if (note) $('#readout-note').textContent = note;
+}
+
 function runWhatIf() {
   clearTimeout(whatIfTimer);
+  whatIfCtl?.abort();   // at once: its answer would be for the previous setting of the controls
+  whatIfStaleTimer ??= setTimeout(() => setReadoutStale('Updating: these estimates are for the previous values'), 700);
   whatIfTimer = setTimeout(async () => {
     const chest = CHEST.find(([id]) => id === whatIf.chest)[2];
     const payload = { ...state.example.features, ...chest, 'EF-TTE': whatIf.ef };
     delete payload.BMI; delete payload.Obesity;
-    whatIfCtl?.abort();
-    whatIfCtl = new AbortController();
+    const ctl = whatIfCtl = new AbortController();
     try {
-      state.pred = await api.predict(payload, whatIfCtl.signal);
+      const pred = await api.predict(payload, ctl.signal);
+      if (ctl.signal.aborted) return;
+      state.pred = pred;
       whatIfDirty = true;
+      setReadoutStale(null);
+      $('#readout-note').textContent = 'Adjusted example · training patient';
       renderReadout();
       paintHeart();
       renderShap();
-    } catch { /* aborted or unavailable: keep the last estimate */ }
+      renderSteps();
+    } catch (err) {
+      if (ctl.signal.aborted) return;   // replaced by a newer change
+      // The controls no longer match the numbers: say so instead of leaving them looking current.
+      setReadoutStale('Could not update: these estimates are for the previous values');
+    }
   }, 180);
 }
 
 function renderSteps() {
+  const active = $('.step.active')?.dataset.sys;
   const ol = clear($('#steps'));
   for (const sys of SYSTEM_ORDER) {
     const s = SYSTEMS[sys];
     const prob = state.pred?.vessels?.[sys]?.probability;
     const auc = state.perf?.targets?.[sys]?.['holdout_v1_at_0.50']?.['ROC-AUC'];
-    ol.append(h('li', { class: 'step', dataset: { sys } },
-      h('div', { class: 'step-card glass' },
+    ol.append(h('li', { class: `step${sys === active ? ' active' : ''}`, dataset: { sys } },
+      h('div', { class: 'step-card glass', dataset: { sys, tilt: '' } },
         h('div', { class: 'step-top' },
           h('span', { class: 'step-dot', style: { background: prob == null ? 'var(--ink-3)' : heatColor(prob), color: prob == null ? 'transparent' : heatColor(prob) } }),
           h('span', { class: 'step-abbr' }, sys)),
@@ -284,11 +302,11 @@ function renderEvidence() {
   });
   const ticks = [0.5, 0.6, 0.7, 0.8, 0.9, 1.0];
   grid.append(
-    h('article', { class: 'ev glass hero-ev' },
+    h('article', { class: 'ev glass hero-ev', dataset: { tilt: '' } },
       h('div', { class: 'lbl' }, 'Overall coronary artery disease · holdout ROC-AUC'),
-      h('div', { class: 'num', dataset: { count: cad.estimate } }, cad.estimate.toFixed(2)),
+      h('div', { class: 'num' }, cad.estimate.toFixed(2)),
       h('div', { class: 'ci' }, `95% CI ${clo.toFixed(2)}–${chi.toFixed(2)} · 61 patients, scored once`)),
-    h('article', { class: 'ev glass forest' },
+    h('article', { class: 'ev glass forest', dataset: { tilt: '' } },
       h('div', { class: 'lbl' }, 'All four models on one scale'),
       h('div', { class: 'fp', role: 'list' },
         h('div', { class: 'fp-grid', 'aria-hidden': 'true' }, ticks.map(v => h('i', { style: { left: x(v) } }))),
@@ -296,14 +314,104 @@ function renderEvidence() {
         h('div', { class: 'fp-axis', 'aria-hidden': 'true' }, h('span', {}), h('div', { class: 'fp-ticks' },
           ticks.map(v => h('span', { style: { left: x(v) } }, v === 0.5 ? '0.5 chance' : v.toFixed(1)))), h('span', {})))),
     h('article', { class: 'ev glass note' },
-      h('p', {}, h('strong', {}, 'Calibrated. '), 'Probabilities were recalibrated on development data, which does not change the ranking above; within each colour band the observed stenosis rate tracks the estimate.'),
+      h('p', {}, h('strong', {}, 'Calibrated. '), 'Probabilities were recalibrated on development data, which does not change the ranking above; across the colour bands the observed stenosis rate broadly tracks the estimate, except where a band holds only a few patients (RCA above 80%).'),
       h('p', {}, h('strong', {}, 'Honest limits. '), 'Artery-level prediction is harder than overall CAD, and 61 patients give wide intervals. The explorer shows these uncertainties next to every result.')));
   if (gsap) {
-    const el = grid.querySelector('.hero-ev .num'), o = { v: 0.5 };
-    gsap.to(o, { v: cad.estimate, duration: 1.6, ease: 'power2.out', scrollTrigger: { trigger: el, start: 'top 85%' }, onUpdate: () => { el.textContent = o.v.toFixed(2); } });
     gsap.from('#evidence-grid .fp-ci', { scaleX: 0, duration: 1.1, stagger: 0.12, ease: 'power3.out', scrollTrigger: { trigger: '.forest', start: 'top 75%' } });
     gsap.from('#evidence-grid .fp-pt', { scale: 0, duration: 0.6, stagger: 0.12, delay: 0.25, ease: 'back.out(2)', scrollTrigger: { trigger: '.forest', start: 'top 75%' } });
-    gsap.from('#evidence-grid .ev', { y: 30, opacity: 0, duration: 0.9, stagger: 0.08, ease: 'power3.out', scrollTrigger: { trigger: '#evidence-grid', start: 'top 80%' } });
+    gsap.from('#evidence-grid .ev', { y: 60, opacity: 0, scale: 0.94, duration: 1.1, stagger: 0.1, ease: 'expo.out', clearProps: 'transform,opacity', scrollTrigger: { trigger: '#evidence-grid', start: 'top 80%' } });
+  }
+}
+
+// ---------------------------------------------------------------- playful layer (decoration only, never data)
+const INTERACTIVE = 'a, button, input, select, textarea, summary, label';
+
+/** Wrap each word of a heading in a mask so it can rise into place. Text and reading order are unchanged. */
+function splitWords(el) {
+  const walk = node => {
+    for (const n of [...node.childNodes]) {
+      if (n.nodeType !== 3) { walk(n); continue; }
+      const frag = document.createDocumentFragment();
+      for (const part of n.textContent.split(/(\s+)/)) {
+        if (!part) continue;
+        frag.append(/^\s+$/.test(part) ? ' ' : h('span', { class: 'w' }, h('span', {}, part)));
+      }
+      n.replaceWith(frag);
+    }
+  };
+  walk(el);
+  return el.querySelectorAll('.w > span');
+}
+
+function initEffects() {
+  const bar = $('#progress-bar');
+  const onScroll = () => {
+    const max = document.documentElement.scrollHeight - window.innerHeight;
+    bar.style.setProperty('--p', max > 0 ? (window.scrollY / max).toFixed(4) : '0');
+    scene?.setScroll?.(window.scrollY / window.innerHeight);
+  };
+  window.addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
+  if (reduced || isLite()) return;
+
+  // Click on empty space: the heart gives an extra beat and a ring spreads from the pointer.
+  document.addEventListener('pointerdown', e => {
+    if (e.button !== 0 || e.target.closest?.(INTERACTIVE)) return;
+    scene?.pulse?.();
+    const ring = h('i', { class: 'ripple', 'aria-hidden': 'true', style: { left: `${e.clientX}px`, top: `${e.clientY}px` } });
+    ring.addEventListener('animationend', () => ring.remove());
+    document.body.append(ring);
+  });
+  if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+
+  // A ring that trails the pointer and swells over anything clickable (the real cursor stays visible).
+  const aura = h('div', { class: 'aura', 'aria-hidden': 'true' });
+  document.body.append(aura);
+  let ax = 0, ay = 0, tx = 0, ty = 0, raf = 0, tilted = null;
+  const follow = () => {
+    ax += (tx - ax) * 0.2; ay += (ty - ay) * 0.2;
+    aura.style.transform = `translate(${ax.toFixed(1)}px, ${ay.toFixed(1)}px)`;
+    raf = Math.abs(tx - ax) + Math.abs(ty - ay) > 0.3 ? requestAnimationFrame(follow) : 0;
+  };
+  const untilt = () => {
+    if (!tilted) return;
+    const el = tilted;
+    tilted = null;
+    el.classList.replace('tilting', 'untilt');
+    el.style.removeProperty('--rx'); el.style.removeProperty('--ry');
+    setTimeout(() => el.classList.remove('untilt'), 600);
+  };
+  window.addEventListener('pointermove', e => {
+    tx = e.clientX; ty = e.clientY;
+    if (!aura.classList.contains('on')) { ax = tx; ay = ty; aura.classList.add('on'); }
+    aura.classList.toggle('hot', !!e.target.closest?.(INTERACTIVE));
+    if (!raf) raf = requestAnimationFrame(follow);
+    // Cards: a light follows the pointer along the edge, and some lean towards it.
+    const card = e.target.closest?.('.glass');
+    if (card) {
+      const r = card.getBoundingClientRect();
+      card.style.setProperty('--mx', `${e.clientX - r.left}px`);
+      card.style.setProperty('--my', `${e.clientY - r.top}px`);
+    }
+    const t = e.target.closest?.('[data-tilt]') || null;
+    if (t !== tilted) untilt();
+    if (t) {
+      const r = t.getBoundingClientRect();
+      tilted = t;
+      t.classList.remove('untilt'); t.classList.add('tilting');
+      t.style.setProperty('--rx', `${(-((e.clientY - r.top) / r.height - 0.5) * 7).toFixed(2)}deg`);
+      t.style.setProperty('--ry', `${(((e.clientX - r.left) / r.width - 0.5) * 9).toFixed(2)}deg`);
+    }
+  }, { passive: true });
+  document.documentElement.addEventListener('pointerleave', () => { aura.classList.remove('on'); untilt(); });
+
+  // Main buttons lean towards the pointer.
+  for (const btn of document.querySelectorAll('[data-magnetic]')) {
+    btn.addEventListener('pointermove', e => {
+      const r = btn.getBoundingClientRect();
+      btn.style.transform = `translate(${((e.clientX - r.left - r.width / 2) * 0.22).toFixed(1)}px, ${((e.clientY - r.top - r.height / 2) * 0.32).toFixed(1)}px)`;
+    });
+    btn.addEventListener('pointerleave', () => { btn.style.transform = ''; });
   }
 }
 
@@ -359,15 +467,22 @@ function introMotion() {
     onUpdate: self => storyProgress(self.progress),
     onLeave: revealAll, onLeaveBack: revealAll,
   });
-  for (const el of document.querySelectorAll('.section-head, .timeline li, .closing > *')) {
-    gsap.from(el, { opacity: 0, y: 28, duration: 1, ease: 'power3.out', scrollTrigger: { trigger: el, start: 'top 85%' } });
+  for (const el of document.querySelectorAll('.section-head h2, .closing h2')) {
+    gsap.from(splitWords(el), { yPercent: 118, rotate: 6, duration: 1.2, stagger: 0.055, ease: 'expo.out', scrollTrigger: { trigger: el, start: 'top 88%' } });
   }
-  gsap.fromTo('.timeline-line path', { scaleY: 0 }, { scaleY: 1, ease: 'none', scrollTrigger: { trigger: '.timeline', start: 'top 70%', end: 'bottom 60%', scrub: 0.6 } });
-  gsap.utils.toArray('.facts dt').forEach(el => {
-    const target = Number(el.dataset.count), o = { v: 0 };
-    gsap.to(o, { v: target, duration: 1.4, ease: 'power2.out', scrollTrigger: { trigger: el, start: 'top 85%' },
-      onUpdate: () => { el.textContent = Math.round(o.v); } });
+  for (const el of document.querySelectorAll('.section-head > :not(h2), .closing > :not(h2):not(.closing-rings)')) {
+    gsap.from(el, { opacity: 0, y: 28, duration: 1, ease: 'power3.out', scrollTrigger: { trigger: el, start: 'top 88%' } });
+  }
+  gsap.utils.toArray('.timeline li').forEach((el, i) => {
+    gsap.from(el, { opacity: 0, x: 70, duration: 1.1, ease: 'expo.out', clearProps: 'transform,opacity', scrollTrigger: { trigger: el, start: 'top 88%' } });
   });
+  gsap.from('.marquee', { opacity: 0, duration: 1.2, scrollTrigger: { trigger: '.marquee', start: 'top 95%' } });
+  gsap.fromTo('.timeline-line path', { scaleY: 0 }, { scaleY: 1, ease: 'none', scrollTrigger: { trigger: '.timeline', start: 'top 70%', end: 'bottom 60%', scrub: 0.6 } });
+}
+
+function hideExample() {
+  $('#readout').hidden = true;
+  $('#explain-caption').textContent = 'The prediction service is not reachable, so the example explanation cannot be shown.';
 }
 
 async function loadData() {
@@ -383,13 +498,13 @@ async function loadData() {
       paintHeart();
       renderTryIt();
       drawEcg(Number(state.example.features.PR) || 72);
-      $('#readout-note').textContent = `${state.example.title} · outcome hidden`;
+      $('#readout-note').textContent = `${state.example.title} · training patient, outcome hidden`;
+      $('#readout-note').title = ex.value.note || '';
     } catch {
-      $('#readout').hidden = true;
+      hideExample();
     }
   } else {
-    $('#readout').hidden = true;
-    $('#explain-caption').textContent = 'The prediction service is not reachable, so the example explanation cannot be shown.';
+    hideExample();
   }
   renderSteps();
   ScrollTrigger?.refresh();
@@ -418,6 +533,7 @@ async function boot() {
     if (e.ctrlKey || e.metaKey || e.altKey || t.isContentEditable || ['INPUT', 'SELECT', 'TEXTAREA', 'BUTTON'].includes(t.tagName)) return;
     if (e.key === 's' || e.key === 'S') soundCtl.toggle();
   });
+  initEffects();
   const nav = $('.nav');
   const onScroll = () => nav.classList.toggle('scrolled', window.scrollY > 24);
   window.addEventListener('scroll', onScroll, { passive: true });

@@ -6,22 +6,26 @@ import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { SYSTEMS, SYSTEM_ORDER, VIEWS } from '../config/anatomy.js';
 import { heatColor, pct } from '../ui/colors.js';
+import { isLite } from '../ui/lite.js';
 import { loadAnatomy, loadThorax } from './anatomy-loader.js';
 import { installVesselFx } from './vessel-fx.js';
+import { createParticles } from './ambient.js';
 
-const DIM = new THREE.Color('#6f6566');
-const yieldToMain = () => new Promise(r => setTimeout(r, 0));   // focus mode: unselected arteries fade towards this
+const DIM = new THREE.Color('#6f6566');   // focus mode: unselected arteries fade towards this
+const yieldToMain = () => new Promise(r => setTimeout(r, 0));
 
 // Camera framing is expressed relative to the anatomy's bounding radius, so both heart sources frame alike.
 const VIEW_DISTANCE = 3.5;      // x radius
 const CHEST_DISTANCE = 5.4;
 
 export class HeartScene {
-  constructor(container, { onSelect, onHover, onBackground } = {}) {
+  constructor(container, { onSelect, onHover, onBackground, onContextLost, onContextRestored } = {}) {
     this.container = container;
     this.onSelect = onSelect || (() => {});
     this.onHover = onHover || (() => {});
     this.onBackground = onBackground || (() => {});
+    this.onContextLost = onContextLost || (() => {});
+    this.onContextRestored = onContextRestored || (() => {});
     this.probabilities = {};
     this.selected = null;
     this.hovered = null;
@@ -77,6 +81,7 @@ export class HeartScene {
     this.controls.enableDamping = true;
     this.controls.dampingFactor = 0.08;
     this.controls.addEventListener('start', () => { this.camAnim = null; });
+    this.controls.addEventListener('change', () => { this.lastTouch = performance.now(); });
 
     this.heart = new THREE.Group();
     this.scene.add(this.heart);
@@ -104,6 +109,13 @@ export class HeartScene {
     await yieldToMain();
     this.fx = installVesselFx(a, this.systemMaterials, { haloWidth: this.radius * 0.016 });
     await yieldToMain();
+    // Drifting cells around the heart (decoration only; additive, so they vanish on the light theme).
+    const r = this.radius;
+    this.cells = createParticles({ count: 380, size: [14, 9, 14], scale: r / 1.55, opacity: 0.55 });
+    this.cells.points.scale.setScalar(r / 1.55);
+    this.cells.points.position.copy(this.center);
+    this.cells.uniforms.uPx.value = this.renderer.getPixelRatio();
+    this.scene.add(this.cells.points);
     this.introStart = this.reducedMotion ? null : performance.now();
     for (const sys of SYSTEM_ORDER) if (a.anchors[sys]) this._addLabel(sys, a.anchors[sys]);
     if (a.anchors.LM) this._addNeutralLabel(a.anchors.LM);
@@ -223,6 +235,8 @@ export class HeartScene {
 
   _bindEvents() {
     const el = this.renderer.domElement;
+    el.addEventListener('webglcontextlost', e => { e.preventDefault(); this.onContextLost(); });   // preventDefault allows a restore
+    el.addEventListener('webglcontextrestored', () => this.onContextRestored());
     let down = null;
     el.addEventListener('pointermove', e => {
       this._setPointer(e);
@@ -295,7 +309,7 @@ export class HeartScene {
   select(sys) {
     this.selected = sys;
     this._refreshEmphasis();
-    if (sys && SYSTEMS[sys]) this.setView(SYSTEMS[sys].view, true, 0.84);   // focus: turn to the artery and move in
+    if (sys && SYSTEMS[sys]) this.setView(SYSTEMS[sys].view, true, SYSTEMS[sys].view === 'lateral' ? 1 : 0.84);   // focus: turn to the artery and move in
   }
 
   setView(id, animate = true, zoom = 1) {
@@ -316,7 +330,8 @@ export class HeartScene {
       this.controls.update();
       return;
     }
-    this.camAnim = { p0: this.camera.position.clone(), p1: pos, t0c: this.controls.target.clone(), t1: target, start: performance.now(), dur: 900 };
+    const around = (p, t) => new THREE.Spherical().setFromVector3(p.clone().sub(t));
+    this.camAnim = { s0: around(this.camera.position, this.controls.target), s1: around(pos, target), t0c: this.controls.target.clone(), t1: target, start: performance.now(), dur: 900 };
   }
 
   setLabels(on) {
@@ -362,14 +377,25 @@ export class HeartScene {
   _tick() {
     if (this.paused) return;
     const now = performance.now();
+    if (isLite()) {   // no graphics card: draw freely while something moves, idle at a few frames a second otherwise
+      if (this.cells) this.cells.points.visible = false;
+      if (this.renderer.getPixelRatio() > 1) { this.renderer.setPixelRatio(1); this._resize(); }
+      const busy = this.camAnim || this._pendingHover || now - (this.lastTouch || 0) < 600;
+      if (!busy && now - (this.lastDraw || 0) < 250) return;
+      this.lastDraw = now;
+    }
     if (this.camAnim) {
       const a = this.camAnim, k = Math.min(1, (now - a.start) / a.dur), e = k < 0.5 ? 4 * k ** 3 : 1 - (-2 * k + 2) ** 3 / 2;
-      this.camera.position.lerpVectors(a.p0, a.p1, e);
+      // Travel round the heart (a straight line between opposite views would pass through it).
       this.controls.target.lerpVectors(a.t0c, a.t1, e);
+      const turn = ((a.s1.theta - a.s0.theta + 3 * Math.PI) % (2 * Math.PI)) - Math.PI;   // the short way round
+      this.camera.position.setFromSphericalCoords(
+        a.s0.radius + (a.s1.radius - a.s0.radius) * e, a.s0.phi + (a.s1.phi - a.s0.phi) * e, a.s0.theta + turn * e).add(this.controls.target);
       if (k >= 1) this.camAnim = null;
     }
     const dt = Math.min(0.05, this.clock.getDelta());
     const t = this.clock.elapsedTime;
+    if (this.cells && !this.reducedMotion) this.cells.uniforms.uTime.value = t;
     const kColor = this.reducedMotion ? 1 : 1 - Math.exp(-dt * 7);
     const kFocus = this.reducedMotion ? 1 : 1 - Math.exp(-dt * 6);
     let waveT = this.waveStart === null ? -1 : ((now - this.waveStart) / 1000) * 1.25;

@@ -1,4 +1,5 @@
 import hashlib
+import io
 import json
 import logging
 from typing import Any, Dict
@@ -45,18 +46,21 @@ class ModelRegistry:
             return
         if not POSTPROCESSING_PATH.exists():
             raise FileNotFoundError(f"Missing v1.1 post-processing artifact at {POSTPROCESSING_PATH} (run Notebook 7)")
-        self.postprocessing = json.loads(POSTPROCESSING_PATH.read_text())
+        self.postprocessing = json.loads(POSTPROCESSING_PATH.read_text(encoding="utf-8"))
 
         for target in TARGET_NAMES:
             path = MODEL_PATHS[target]
             if not path.exists():
                 raise FileNotFoundError(f"Missing model artifact for {target} at {path}")
-            digest = hashlib.sha256(path.read_bytes()).hexdigest()
+            # Hash and unpickle the same bytes: reading the file twice would leave a gap between check and load.
+            blob = path.read_bytes()
+            digest = hashlib.sha256(blob).hexdigest()
             expected = self.postprocessing["targets"][target]["pipeline_sha256"]
             if digest != expected:
-                raise RuntimeError(f"{target} pipeline hash {digest[:12]} does not match the calibrated artifact ({expected[:12]})")
-            self.pipelines[target] = _single_threaded(joblib.load(path))
-            logger.info(f"Loaded {target} pipeline ({digest[:12]})")
+                raise RuntimeError(f"{target} pipeline hash {digest[:12]} does not match the calibrated "
+                                   f"artifact ({expected[:12]})")
+            self.pipelines[target] = _single_threaded(joblib.load(io.BytesIO(blob)))
+            logger.info("Loaded %s pipeline (%s)", target, digest[:12])
 
         self.is_loaded = True
         logger.info("All 4 frozen pipelines loaded and verified against the v1.1 post-processing artifact.")

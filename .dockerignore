@@ -1,16 +1,14 @@
-# Keep the image to what the service needs (see the COPY lines in Dockerfile).
-.git
-.github
-.claude
-.pytest_cache
+# Keep the build context to what the Dockerfile copies.
+*
+!backend/__init__.py
+!backend/requirements.lock
+!backend/app
+!frontend
+!artifacts/models
+!artifacts/deployment
+!artifacts/shap/shap_feature_mapping.json
+!artifacts/shap/cross_target_importance_share.csv
+!artifacts/final_evaluation/holdout_metrics_with_ci.csv
+!artifacts/final_model_manifest.json
 **/__pycache__
 **/*.pyc
-*.ipynb
-ml
-tools
-artifacts/figures
-artifacts/dev_search
-artifacts/notebook*
-Track A.pdf
-COMPLETE_APPLICATION_VALIDATION_REPORT.md
-requirements-notebooks.txt

@@ -21,7 +21,7 @@
   "Cath": {
    "prevalence": 0.7149,
    "n": 242,
-   "default_rule": "highest threshold with development sensitivity >= 0.90 (rule-out safety)",
+   "default_rule": "highest threshold with development sensitivity >= 0.90",
    "curve": {
     "threshold": [
      0.01,
