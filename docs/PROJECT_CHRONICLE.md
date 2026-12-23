@@ -6,7 +6,7 @@
 
 ## 0. Briefing (read this first)
 - **Task:** estimate overall CAD (`Cath`) and stenosis of the LAD, LCX and RCA from 54 clinical inputs, and show them on a 3D heart with exact SHAP explanations (Multimodal AI Hackathon 2026, Track A).
-- **Where we are:** the app works end to end, has been audited and hardened, and both pages were visually redesigned on 2026-12-23 (S-2026-12-23c). All changes since commit `4b2671c` were committed to branch `production-hardening` on 2026-12-24; `main` is updated from it once the GitHub checks pass.
+- **Where we are:** the app works end to end, has been audited and hardened, and both pages were visually redesigned on 2026-12-23 (S-2026-12-23c). All changes since commit `4b2671c` were committed to branch `production-hardening` on 2026-12-24; the GitHub checks pass there; `main` is not updated yet.
 - **What the system is:** four frozen scikit-learn/XGBoost pipelines + Platt calibration, a FastAPI service, and a no-build web page (Three.js, GSAP). Meshes come from BodyParts3D.
 - **Main strategic fact:** 242 development patients are the limit, not the modelling. About 30 candidates × 10 procedures gave at most +0.02 ROC-AUC, none significant.
 - **Weakest point:** RCA ranking is near chance from age 60 (ROC-AUC 0.56, 95% CI 0.46–0.68, development).
@@ -24,7 +24,7 @@
 ## 2. Current State & Next Steps
 **Live / pending:** nothing running except the app server on port 8000, left on for the owner (rate limit off, local only).
 **Prioritised queue:**
-1. **[P0]** Confirm the CI jobs pass on `production-hardening`, then fast-forward `main` — *done when:* all five jobs are green. The new jobs run on GitHub for the first time with this push.
+1. **[P0]** Fast-forward `main` to `production-hardening` (owner's go-ahead needed) — *done when:* the new README shows on the repository's front page. All five CI jobs passed on 2026-12-24.
 2. **[P1]** Choose a licence — *done when:* a `LICENSE` file exists.
 3. **[P2]** Collect or obtain external patients — *done when:* v1.1 thresholds and subgroups are tested on unseen data.
 
@@ -110,7 +110,6 @@
 - Notebook 7 still says "rule-out safety" (kept as executed); the YouTube video linked in README and PDF shows the interface from before the redesign (the new one is not uploaded).
 - Redesign: checked in Chrome only, at 1440×900 and 390×844; the gradual step-down (`StoryScene._adapt`) and card tilt have no automated test (light mode and click-to-beat do); frame rate on weaker GPUs `[UNVERIFIED]`.
 - The two reliability-warning rules were written after seeing the subgroup table: descriptive, not validated.
-- The new CI workflow was checked piece by piece locally, but has not run on GitHub `[UNVERIFIED]`.
 - Whether 22 threads reproduce the Cath model on a machine with fewer cores was not tested `[UNVERIFIED]`.
 
 ## 12. Environment & How to Run
@@ -135,7 +134,7 @@ docker build -t coronary-risk-explorer .
 - **Results:** 33 links, none broken; `tools.verify_artifacts` passes on the README tables; the API sample was run and prints the values shown; rendered locally in dark, light and 420 px wide. Backend 73 passed. Browser: 23 of 25 passed in the full run, the other 2 timed out on the throttled server and passed when rerun after it was restored.
 - **Not checked:** the page on GitHub itself (nothing is pushed).
 - **Commit:** all work since `4b2671c` committed to `production-hardening` and pushed at the owner's request; results of the GitHub checks are on the Actions page.
-- **First GitHub run failed** (run 51447779744) in "set up Python", before any test: `ubuntu-latest` is now 26.04, which has no Python 3.13.9. Fixed by pinning the jobs to `ubuntu-24.04`.
+- **First GitHub run failed** (run 51447779744) in "set up Python", before any test: `ubuntu-latest` is now 26.04, which has no Python 3.13.9. Fixed by pinning the jobs to `ubuntu-24.04`; all five jobs passed on commit `401f843` (run 51448124597).
 - **Next:** update `main`; replace the old YouTube link in README and PDF once the film is uploaded.
 
 ### S-2026-12-24 — Launch film
