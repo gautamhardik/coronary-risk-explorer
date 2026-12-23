@@ -1,8 +1,8 @@
 import { SYSTEMS, SYSTEM_ORDER } from '../config/anatomy.js';
 import { h, icon, clear, skeleton } from './dom.js';
 import { heatColor, pct } from './colors.js';
-import { operatingSection, presetName, presetLabel } from './operating.js';
-import { countUp, growWidth, moveTo } from './motion.js';
+import { metricsAt, operatingSection, presetName, presetLabel } from './operating.js';
+import { growWidth, moveTo } from './motion.js';
 
 // Elements that depend on the decision threshold carry data-target, so a threshold change updates them in place
 // (re-rendering the pane would interrupt a slider drag).
@@ -43,13 +43,16 @@ export function applyThreshold(root, { target, probability, thr, curves, label }
   }
 }
 
-function countEl(cls, key, value) {
-  const el = h(cls === 'value' ? 'div' : 'span', { class: cls });
-  countUp(el, key, value, x => pct(x));
-  return el;
+/** What the current CAD threshold means for a patient who is not flagged. "Below" is not the same as "no disease". */
+function cathThresholdNote(curves, thr) {
+  const m = metricsAt(curves, 'Cath', thr);
+  if (!m) return 'Below the threshold does not mean free of disease.';
+  const missed = Math.round((1 - m.sensitivity) * 100);
+  const npv = m.NPV == null ? '' : `, and about ${Math.round((1 - m.NPV) * 100)} of 100 patients below it had CAD`;
+  return `At this threshold about ${missed} of 100 patients with CAD were missed in development${npv}: not flagged does not rule out disease.`;
 }
 
-export function renderResults(el, { prediction, performance, curves, selected, onSelect, getThreshold, setThreshold }) {
+export function renderResults(el, { prediction, performance, curves, selected, onSelect, getThreshold, customThresholds = [], resetThresholds }) {
   clear(el);
   if (!prediction) {
     el.append(skeleton('Waiting for the first estimate'));
@@ -64,17 +67,24 @@ export function renderResults(el, { prediction, performance, curves, selected, o
       h('div', { class: 'hero' },
         h('div', {},
           h('div', { class: 'label' }, 'Overall CAD — estimated probability'),
-          countEl('value', 'hero-Cath', cad.probability)),
+          h('div', { class: 'value' }, pct(cad.probability))),
         h('span', { class: 'flag', dataset: { target: 'Cath', role: 'flag' } })),
       meter('Cath', cad.probability, LABEL.Cath),
       h('p', { class: 'small muted' },
-        `Default threshold keeps development sensitivity ≥ 90% (rule-out safety); adjust it in the Threshold tab. `,
-        `Uncalibrated output ${cad.uncalibrated_probability.toFixed(2)}.`)));
+        cathThresholdNote(curves, getThreshold('Cath')),
+        ` Uncalibrated output ${cad.uncalibrated_probability.toFixed(2)}.`)));
+
+  if (customThresholds.length) {
+    const names = customThresholds.map(t => (t === 'Cath' ? 'overall CAD' : t)).join(', ');
+    el.append(h('div', { class: 'notice info', role: 'status' }, icon('info'),
+      h('div', {}, h('strong', {}, 'Custom thresholds. '), `Flags for ${names} use a threshold saved in this browser, for every patient. `,
+        h('button', { type: 'button', class: 'link-btn', onclick: resetThresholds }, 'Use the defaults'))));
+  }
 
   if (!prediction.consistency.consistent) {
     el.append(h('div', { class: 'notice info', role: 'status' }, icon('info'), h('div', {}, h('strong', {}, 'Note. '), prediction.consistency.message)));
   }
-  for (const w of prediction.input_warnings) {
+  for (const w of [...prediction.reliability_warnings, ...prediction.input_warnings]) {
     el.append(h('div', { class: 'notice warn', role: 'status' }, icon('warn'), h('div', {}, w)));
   }
 
@@ -89,7 +99,7 @@ export function renderResults(el, { prediction, performance, curves, selected, o
     },
       h('div', { class: 'row' },
         h('span', { class: 'nm' }, sys), h('span', { class: 'full' }, SYSTEMS[sys].name),
-        countEl('pr', `card-${sys}`, v.probability)),
+        h('span', { class: 'pr' }, pct(v.probability))),
       meter(sys, v.probability, LABEL[sys]),
       h('div', { class: 'row small' },
         h('span', { class: 'muted', dataset: { target: sys, role: 'vflag' } }),

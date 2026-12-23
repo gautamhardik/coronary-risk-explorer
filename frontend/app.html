@@ -5,11 +5,17 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Explorer · Coronary Risk Explorer</title>
   <meta name="description" content="Interactive 3D coronary visualisation of model-estimated CAD and vessel stenosis probabilities with SHAP explanations. Decision support and education only.">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%231b1515'/%3E%3Cpath d='M5.5 17.5h5l2.2-5.5 3.6 10 3-7.5 1.7 3h5.5' fill='none' stroke='%23ea6a4f' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
-  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%230b0d16'/%3E%3Cpath d='M5.5 17.5h5l2.2-5.5 3.6 10 3-7.5 1.7 3h5.5' fill='none' stroke='%23ff4d5e' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="vendor/fonts/fonts.css">
   <link rel="stylesheet" href="css/app.css">
-  <script src="js/deps.js"></script>   <!-- CDN when reachable, /vendor otherwise -->
+  <script type="importmap">
+    { "imports": {
+      "three": "./vendor/three/build/three.module.min.js",
+      "three/addons/": "./vendor/three/examples/jsm/",
+      "gsap": "./vendor/gsap/index.js",
+      "gsap/": "./vendor/gsap/"
+    } }
+  </script>
 </head>
 <body>
   <a class="skip-link" href="#canvas-wrap">Skip to the 3D viewer</a>
@@ -39,7 +45,7 @@
         <h2 id="inputs-title">Patient inputs</h2>
         <button class="text-btn" id="reset-btn" type="button">Reset</button>
       </div>
-      <label class="field-label" for="example-select">Load an example (development cohort)</label>
+      <label class="field-label" for="example-select">Load an example (training patients)</label>
       <select id="example-select" class="select"><option value="">Choose an example patient…</option></select>
       <p class="hint" id="example-desc"></p>
       <div class="form-tools" id="form-tools"></div>
@@ -80,36 +86,39 @@
           </div>
         </div>
         <div class="vessel-tooltip" id="vessel-tooltip" hidden></div>
+        <div class="stale-banner viewer-stale" id="viewer-stale" aria-hidden="true" hidden></div>
         <div class="canvas-foot">
           <div class="legend" id="legend" aria-label="Colour scale legend"><div class="title">Probability of ≥ 50% stenosis</div><div class="bar" style="background: linear-gradient(90deg, #ffeda0 0.0%, #fed976 14.3%, #feb24c 28.6%, #fd8d3c 42.9%, #fc4e2a 57.1%, #e31a1c 71.4%, #bd0026 85.7%, #800026 100.0%)"></div><div class="ticks"><span>0</span><span>20</span><span>40</span><span>60</span><span>80</span><span>100%</span></div><div class="nm"><i></i>Left main &amp; great vessels: not modelled</div></div>
           <p class="canvas-note">Reference anatomy, not this patient's arteries. Colour spans the whole vessel; the model does not localise lesions.<span class="credit">Anatomy: BodyParts3D © DBCLS, CC BY 4.0</span></p>
         </div>
       </div>
+      <p class="viewer-note">Reference anatomy, not this patient's arteries. Colour spans the whole vessel; the model does not localise lesions.<span class="credit">Anatomy: BodyParts3D © DBCLS, CC BY 4.0</span></p>
     </section>
 
     <aside class="panel panel-results" aria-label="Results">
       <div class="results-head">
+        <div class="stale-banner" id="stale-banner" role="status" hidden></div>
         <div class="summary-strip" id="summary-strip" role="group" aria-label="Current estimates">
           <button type="button" class="sum-chip" aria-pressed="true"><span class="sd"></span><span class="sn">CAD</span><span class="sv">—</span></button>
           <button type="button" class="sum-chip" aria-pressed="false"><span class="sd"></span><span class="sn">LAD</span><span class="sv">—</span></button>
           <button type="button" class="sum-chip" aria-pressed="false"><span class="sd"></span><span class="sn">LCX</span><span class="sv">—</span></button>
           <button type="button" class="sum-chip" aria-pressed="false"><span class="sd"></span><span class="sn">RCA</span><span class="sv">—</span></button>
         </div>
-        <div class="tabs" role="tablist">
+        <div class="tabs" role="tablist" aria-label="Result views">
           <button role="tab" id="tab-results" aria-selected="true" aria-controls="pane-results">Results</button>
-          <button role="tab" id="tab-threshold" aria-selected="false" aria-controls="pane-threshold">Threshold</button>
-          <button role="tab" id="tab-explain" aria-selected="false" aria-controls="pane-explain" title="Why this estimate?">Explain</button>
-          <button role="tab" id="tab-evidence" aria-selected="false" aria-controls="pane-evidence" title="Model evidence">Evidence</button>
+          <button role="tab" id="tab-threshold" aria-selected="false" tabindex="-1" aria-controls="pane-threshold">Threshold</button>
+          <button role="tab" id="tab-explain" aria-selected="false" tabindex="-1" aria-controls="pane-explain" title="Why this estimate?">Explain</button>
+          <button role="tab" id="tab-evidence" aria-selected="false" tabindex="-1" aria-controls="pane-evidence" title="Model evidence">Evidence</button>
         </div>
       </div>
-      <div class="pane" id="pane-results" role="tabpanel" aria-labelledby="tab-results"></div>
-      <div class="pane" id="pane-threshold" role="tabpanel" aria-labelledby="tab-threshold" hidden></div>
-      <div class="pane" id="pane-explain" role="tabpanel" aria-labelledby="tab-explain" hidden></div>
-      <div class="pane" id="pane-evidence" role="tabpanel" aria-labelledby="tab-evidence" hidden></div>
+      <div class="pane" id="pane-results" role="tabpanel" tabindex="0" aria-labelledby="tab-results"></div>
+      <div class="pane" id="pane-threshold" role="tabpanel" tabindex="0" aria-labelledby="tab-threshold" hidden></div>
+      <div class="pane" id="pane-explain" role="tabpanel" tabindex="0" aria-labelledby="tab-explain" hidden></div>
+      <div class="pane" id="pane-evidence" role="tabpanel" tabindex="0" aria-labelledby="tab-evidence" hidden></div>
     </aside>
   </main>
 
   <div class="chart-tooltip" id="chart-tooltip" role="tooltip" hidden></div>
-  <script>startApp('js/app.js');</script>
+  <script type="module" src="js/app.js"></script>
 </body>
 </html>

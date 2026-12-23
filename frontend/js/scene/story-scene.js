@@ -4,8 +4,10 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { SYSTEM_ORDER } from '../config/anatomy.js';
 import { heatColor } from '../ui/colors.js';
+import { isLite } from '../ui/lite.js';
 import { loadAnatomy } from './anatomy-loader.js';
 import { installVesselFx } from './vessel-fx.js';
+import { createBackdrop, createParticles, createRings, createShockwaves } from './ambient.js';
 
 const DIM = new THREE.Color('#5e5052');
 const yieldToMain = () => new Promise(r => setTimeout(r, 0));
@@ -22,6 +24,9 @@ export class StoryScene {
     this.pointer = new THREE.Vector2();
     this.tilt = new THREE.Vector2();
     this.spinAngle = 0;
+    this.scroll = 0;        // page scroll in viewport heights (parallax)
+    this.kick = 0;          // decaying impulse from a click
+    this.lastPhase = 0;
 
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -46,6 +51,17 @@ export class StoryScene {
     this.camera.position.set(0, 0, 9.5);
     this.pivot = new THREE.Group();
     this.scene.add(this.pivot);
+
+    // Ambient layers (decoration only): colour field, drifting cells, instrument rings, beat shockwaves.
+    const small = window.innerWidth < 800;
+    this.backdrop = createBackdrop();
+    this.cells = createParticles({ count: small ? 500 : 1300, size: [17, 10, 12] });
+    this.cells.points.position.z = -1;
+    this.rings = createRings(TARGET_RADIUS * 0.98);
+    this.waves = createShockwaves(TARGET_RADIUS * 5.2);
+    this.halo = new THREE.Group();
+    this.halo.add(this.waves.mesh, this.rings.group);
+    this.scene.add(this.backdrop.mesh, this.cells.points, this.halo);
 
     this.materials = Object.fromEntries(SYSTEM_ORDER.map(s => [s, new THREE.MeshPhysicalMaterial({
       color: heatColor(0.5), roughness: 0.28, clearcoat: 0.6, clearcoatRoughness: 0.3, emissive: new THREE.Color(0),
@@ -91,6 +107,16 @@ export class StoryScene {
 
   setFocus(sys) { this.focus = sys; }
 
+  /** Page scroll in viewport heights: drives the parallax of the ambient layers. */
+  setScroll(v) { this.scroll = v; }
+
+  /** A playful extra beat: shockwave, a push through the cells and a quick squeeze of the heart. */
+  pulse() {
+    if (this.reduced || this.paused) return;
+    this.kick = 1;
+    this.waves.emit(1);
+  }
+
   /** Draw an artery from its ostium: f = 0 (hidden) .. 1 (complete). */
   setReveal(sys, f) { this.fx?.setReveal(sys, f); }
 
@@ -99,14 +125,64 @@ export class StoryScene {
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
+    this.backdrop.uniforms.uAspect.value = w / h;
+    this.cells.uniforms.uPx.value = this.renderer.getPixelRatio() * Math.min(1.4, h / 900);
   }
 
   /** Beat timing for the heartbeat sound (scene seconds and rate). */
   beatClock() { return this.paused ? null : { t: this.clock.elapsedTime, bpm: this.bpm }; }
 
+  /** Slow machine? Step the quality down (sharpness first, then the ambient layers) instead of stuttering. */
+  _adapt(raw) {
+    if (isLite() || document.hidden || raw > 0.5) { this.slowFrames = 0; this.frames = 0; return; }   // a paused tab is not a slow one
+    this.frames = (this.frames || 0) + 1;
+    this.slowFrames = (this.slowFrames || 0) + (raw > 0.04 ? 1 : 0);
+    if (this.frames < 90) return;
+    const slow = this.slowFrames > 55;
+    this.frames = 0; this.slowFrames = 0;
+    if (!slow || (this.quality ?? 2) === 0) return;
+    this.quality = (this.quality ?? 2) - 1;
+    if (this.quality === 1) { this.renderer.setPixelRatio(1); this._resize(); }
+    else { this.cells.points.geometry.setDrawRange(0, 350); this.rings.group.visible = false; }
+  }
+
+  _ambient(dt, t, beat) {
+    const p = this.pose, time = this.reduced ? 0 : t;
+    const ph = (t * this.bpm / 60) % 1;
+    if (!this.reduced && this.lastPhase < 0.1 && ph >= 0.1) this.waves.emit(0.32);
+    this.lastPhase = ph;
+    this.halo.position.copy(this.pivot.position);
+    this.halo.scale.setScalar(p.scale);
+    this.halo.rotation.set(this.tilt.y * 0.1, this.tilt.x * 0.16, 0);
+    this.waves.update(dt);
+    this.waves.uniforms.uGlow.value = 0.22 + 0.16 * beat + 0.3 * this.kick;
+    this.rings.update(time);
+    const b = this.backdrop.uniforms;
+    b.uTime.value = time; b.uScroll.value = this.scroll; b.uBeat.value = beat + this.kick;
+    b.uPointer.value.copy(this.tilt);
+    b.uHeart.value.set(p.x, p.y);
+    const c = this.cells.uniforms;
+    c.uTime.value = time; c.uScroll.value = this.scroll; c.uKick.value = 0.12 * beat + this.kick;
+    c.uHeart.value.copy(this.pivot.position).sub(this.cells.points.position);
+    this.cells.points.rotation.set(this.tilt.y * 0.03, this.tilt.x * 0.05, 0);
+  }
+
   _tick() {
     if (this.paused) return;
-    const dt = Math.min(0.05, this.clock.getDelta());
+    if (isLite()) {   // no graphics card: the heart only, a few frames a second
+      if (this.ambientOn !== false) {
+        this.ambientOn = false;
+        for (const o of [this.backdrop.mesh, this.cells.points, this.halo]) o.visible = false;
+        this.renderer.setPixelRatio(0.75);
+        this._resize();
+      }
+      const now = performance.now();
+      if (now - (this.lastDraw || 0) < 250) return;
+      this.lastDraw = now;
+    }
+    const raw = this.clock.getDelta();
+    this._adapt(raw);
+    const dt = Math.min(0.05, raw);
     const t = this.clock.elapsedTime;
     const p = this.pose;
     // Horizontal offset is expressed as a fraction of the visible half-width at the heart's depth.
@@ -120,7 +196,9 @@ export class StoryScene {
       const ph = (t * this.bpm / 60) % 1;
       return 0.022 * Math.exp(-(((ph - 0.1) / 0.06) ** 2)) + 0.01 * Math.exp(-(((ph - 0.38) / 0.08) ** 2));
     })();
-    this.pivot.scale.setScalar(p.scale * (1 + beat));
+    this.kick = Math.max(0, this.kick - dt * 2.4);
+    this.pivot.scale.setScalar(p.scale * (1 + beat + 0.05 * this.kick * this.kick));
+    this._ambient(dt, t, beat / 0.022);
     this.pivot.rotation.set(p.rotX + this.tilt.y * 0.12, p.rotY + this.spinAngle + this.tilt.x * 0.2, 0);
 
     const k = 1 - Math.exp(-dt * 6);

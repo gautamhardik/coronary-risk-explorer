@@ -3,33 +3,94 @@ name: CI
 on:
   push:
   pull_request:
+  schedule:
+    - cron: "17 5 * * 1"   # weekly: new vulnerability reports appear without any commit
 
 permissions:
   contents: read
 
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  test:
+  lint:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.13"
+          python-version: "3.13.9"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - run: pip install ruff==0.17.6
+      - run: ruff check .
+      - name: JavaScript syntax
+        run: |
+          find frontend/js -name '*.js' -print0 | while IFS= read -r -d '' f; do
+            node --input-type=module --check < "$f" || { echo "::error file=$f::syntax error"; exit 1; }
+          done
+
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13.9"
           cache: pip
-          cache-dependency-path: backend/requirements.txt
-      - run: pip install -r backend/requirements.txt
-      # API contract, model fingerprints, SHAP additivity, security headers/limits, vendored-library integrity.
-      - run: python -m pytest backend/tests -q
+          cache-dependency-path: |
+            backend/requirements.lock
+            requirements-dev.txt
+      # The locked versions the container runs, then the test tools on top.
+      - run: pip install --no-deps --require-hashes -r backend/requirements.lock
+      - run: pip install openpyxl==3.1.5 pytest==8.4.2 httpx==0.28.1
+      # API contract, model fingerprints, SHAP additivity, security headers and limits, vendored-library integrity.
+      - run: python -m pytest -q
+      # Published metrics, README table, hashes, split and derived artifacts still agree with the shipped models.
+      - run: python -m tools.verify_artifacts
+
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13.9"
+          cache: pip
+          cache-dependency-path: |
+            backend/requirements.lock
+            requirements-dev.txt
+      - run: pip install --no-deps --require-hashes -r backend/requirements.lock
+      - run: pip install pytest==8.4.2 playwright==1.60.0
+      - run: python -m playwright install --with-deps chromium
+      - run: python -m pytest e2e -q
+
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13.9"
+      - run: pip install pip-audit==2.10.1
+      - run: pip-audit --no-deps --require-hashes --disable-pip -r backend/requirements.lock
 
   docker:
-    needs: test
+    needs: [lint, test]
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - run: docker build -t coronary-risk-explorer .
-      - name: Smoke-test the container
+      - name: Smoke-test the container (read-only, no capabilities)
         run: |
-          docker run -d --name cre -p 8000:8000 coronary-risk-explorer
+          docker run -d --name cre -p 8000:8000 --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges coronary-risk-explorer
           for i in $(seq 1 60); do
             [ "$(docker inspect -f '{{.State.Health.Status}}' cre)" = healthy ] && break
             sleep 2
@@ -39,5 +100,7 @@ jobs:
             | python3 -c "import json,sys; print(json.dumps(json.load(sys.stdin)['patients'][0]['features']))" > patient.json
           curl -fsS -X POST -H 'Content-Type: application/json' --data @patient.json http://127.0.0.1:8000/predict > /dev/null
           curl -fsS -o /dev/null http://127.0.0.1:8000/app.html
+          # The dataset (with outcome labels) must never be in the image.
+          ! docker exec cre sh -c 'find / -name "*.xlsx" -not -path "/proc/*" 2>/dev/null | grep .'
       - if: always()
         run: docker logs cre || true

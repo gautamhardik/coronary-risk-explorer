@@ -54,8 +54,10 @@ class PatientInput(BaseModel):
     Neut: float = Field(..., ge=0, le=100, description="Neutrophil percentage")
     PLT: float = Field(..., ge=10, le=1500, description="Platelet count (10^3/uL)")
     EF_TTE: float = Field(..., alias="EF-TTE", ge=5, le=85, description="Ejection Fraction by transthoracic echo (%)")
-    Function_Class: int = Field(..., alias="Function Class", ge=0, le=3, description="Functional class as coded in the dataset (0-3)")
-    Region_RWMA: int = Field(..., alias="Region RWMA", ge=0, le=4, description="Regional wall motion abnormality code (0-4); not a lesion location")
+    Function_Class: int = Field(..., alias="Function Class", ge=0, le=3,
+                                description="Functional class as coded in the dataset (0-3)")
+    Region_RWMA: int = Field(..., alias="Region RWMA", ge=0, le=4,
+                             description="Regional wall motion abnormality code (0-4); not a lesion location")
 
     # Binary string features
     Obesity: Optional[BinaryStrEnum] = Field(None, description="Optional; derived as BMI >= 25 when omitted")
@@ -96,6 +98,7 @@ class PatientInput(BaseModel):
 
     model_config = {
         "populate_by_name": True,
+        "allow_inf_nan": False,
         "extra": "forbid"  # rejects target fields (Cath, LAD, LCX, RCA) and any unknown attribute
     }
 
@@ -169,7 +172,9 @@ class TargetResult(BaseModel):
     uncalibrated_probability: float = Field(..., description="Raw frozen-model output, as evaluated on the holdout in Notebook 6")
     operating_threshold: float
     threshold_rule: str
-    prediction: str = Field(..., description="Flag at the development-validated operating threshold")
+    flagged: bool = Field(..., description="True when `probability` >= `operating_threshold` (both as returned here)")
+    prediction: str = Field(..., description="'CAD' or 'Stenotic' when flagged, otherwise 'Not flagged'. "
+                                             "'Not flagged' does not mean normal: see the NPV in /performance")
 
 
 class Contribution(BaseModel):
@@ -183,6 +188,7 @@ class Contribution(BaseModel):
 
 class TargetExplanation(BaseModel):
     target: str
+    explains: str = Field(..., description="Which quantity the attributions add up to")
     attribution_units: str
     base_value: float
     model_output: float
@@ -206,4 +212,6 @@ class PredictionResponse(BaseModel):
     explanations: Dict[str, TargetExplanation]
     derived_inputs: Dict[str, Any]
     input_warnings: List[str]
+    reliability_warnings: List[str] = Field(
+        ..., description="Estimates that ranked poorly for this patient's group in development")
     disclaimer: str

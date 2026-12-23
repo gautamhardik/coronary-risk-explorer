@@ -227,7 +227,7 @@ def f1_threshold(p, y):
 
 
 THRESHOLD_RULES = {
-    'Cath': f'highest threshold with development sensitivity >= {CATH_MIN_SENSITIVITY:.2f} (rule-out safety)',
+    'Cath': f'highest threshold with development sensitivity >= {CATH_MIN_SENSITIVITY:.2f}',
     'LAD': "Youden's J (maximise sensitivity + specificity)",
     'LCX': "Youden's J (maximise sensitivity + specificity)",
     'RCA': "Youden's J (maximise sensitivity + specificity)",

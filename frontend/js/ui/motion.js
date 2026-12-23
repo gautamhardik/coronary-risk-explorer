@@ -1,5 +1,7 @@
-// Optional motion layer (GSAP, from the CDN or the local /vendor copy; see js/deps.js). The final state is always written first; animation only
-// interpolates towards it. Every helper is a no-op when GSAP is unavailable or the user prefers reduced motion.
+// Optional motion layer (GSAP, bundled in /vendor). The final state is always written first; animation only interpolates
+// positions and sizes towards it. Numbers are never animated: a count-up shows probabilities the model did not produce,
+// and leaves one on screen when the browser throttles the tab. Every helper is a no-op when GSAP is unavailable or the
+// user prefers reduced motion.
 let gsap = null;
 const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
 const last = new Map();   // key -> last displayed value, so re-renders animate only real changes
@@ -14,16 +16,6 @@ export async function initMotion() {
 }
 
 const enabled = () => gsap !== null && !reduced.matches && !document.hidden;
-
-/** Show `value` in `el` via fmt(); count from the previously shown value (or 0 the first time). */
-export function countUp(el, key, value, fmt) {
-  const from = last.has(key) ? last.get(key) : 0;
-  last.set(key, value);
-  el.textContent = fmt(value);
-  if (!enabled() || Math.abs(from - value) < 1e-4) return;
-  const o = { v: from };
-  gsap.to(o, { v: value, duration: 0.7, ease: 'power2.out', onUpdate: () => { el.textContent = fmt(o.v); } });
-}
 
 /** Set a bar's width to `fraction` (0–1), growing from its previously shown width. */
 export function growWidth(el, key, fraction) {

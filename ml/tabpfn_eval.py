@@ -13,7 +13,8 @@ OUT = Path(__file__).resolve().parents[1] / 'artifacts' / 'dev_search' / 'tabpfn
 
 
 def task(target, k, tr, va):
-    import torch, warnings
+    import torch
+    import warnings
     warnings.filterwarnings('ignore')
     torch.set_num_threads(2)
     from tabpfn import TabPFNClassifier

@@ -1,0 +1,97 @@
+{
+ "note": "Real output of the service for example patient #83 (training data).",
+ "probabilities": {
+  "Cath": 0.9486,
+  "LAD": 0.9823,
+  "LCX": 0.0991,
+  "RCA": 0.189
+ },
+ "why": [
+  {
+   "feature": "Typical Chest Pain",
+   "value": 1,
+   "attribution": 0.08884,
+   "relative_contribution_pct": 17.11
+  },
+  {
+   "feature": "Region RWMA",
+   "value": 2,
+   "attribution": 0.08461,
+   "relative_contribution_pct": 16.29
+  },
+  {
+   "feature": "EF-TTE",
+   "value": 40.0,
+   "attribution": 0.07014,
+   "relative_contribution_pct": 13.51
+  },
+  {
+   "feature": "Atypical",
+   "value": "N",
+   "attribution": 0.04496,
+   "relative_contribution_pct": 8.66
+  },
+  {
+   "feature": "BP",
+   "value": 100.0,
+   "attribution": -0.02683,
+   "relative_contribution_pct": 5.17
+  }
+ ],
+ "features": {
+  "Age": 54,
+  "Weight": 54,
+  "Length": 164,
+  "Sex": "Male",
+  "BMI": 20.077334919690664,
+  "DM": 0,
+  "HTN": 0,
+  "Current Smoker": 1,
+  "EX-Smoker": 0,
+  "FH": 0,
+  "Obesity": "N",
+  "CRF": "N",
+  "CVA": "N",
+  "Airway disease": "N",
+  "Thyroid Disease": "N",
+  "CHF": "N",
+  "DLP": "N",
+  "BP": 100,
+  "PR": 100,
+  "Edema": 0,
+  "Weak Peripheral Pulse": "N",
+  "Lung rales": "N",
+  "Systolic Murmur": "N",
+  "Diastolic Murmur": "N",
+  "Typical Chest Pain": 1,
+  "Dyspnea": "N",
+  "Function Class": 0,
+  "Atypical": "N",
+  "Nonanginal": "N",
+  "LowTH Ang": "N",
+  "Q Wave": 0,
+  "St Elevation": 0,
+  "St Depression": 0,
+  "Tinversion": 0,
+  "LVH": "N",
+  "Poor R Progression": "N",
+  "BBB": "N",
+  "FBS": 85,
+  "CR": 1.0,
+  "TG": 103,
+  "LDL": 70,
+  "HDL": 45.0,
+  "BUN": 17,
+  "ESR": 10,
+  "HB": 13.5,
+  "K": 4.7,
+  "Na": 139,
+  "WBC": 7400,
+  "Lymph": 38,
+  "Neut": 60,
+  "PLT": 230,
+  "EF-TTE": 40,
+  "Region RWMA": 2,
+  "VHD": "mild"
+ }
+}

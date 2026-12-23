@@ -1,0 +1,7 @@
+# Tests, linting and the artifact tools (install backend/requirements.lock first for exact versions).
+-r backend/requirements.txt
+openpyxl==3.1.5
+pytest==8.4.2
+httpx==0.28.1
+playwright==1.60.0
+ruff==0.17.6

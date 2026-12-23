@@ -3,7 +3,7 @@
 // Only the flag depends on the threshold; probabilities, 3D colours and explanations never change.
 import { h, clear, showTooltip, hideTooltip } from './dom.js';
 import { pct } from './colors.js';
-import { attrTo, countUp } from './motion.js';
+import { attrTo } from './motion.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 export const PRESET_ORDER = ['default', 'high_sensitivity', 'balanced', 'high_specificity'];
@@ -109,10 +109,8 @@ function tradeoffChart(d, getThr, patientP, onPick) {
   return svg;
 }
 
-function statTile(key, label, value, sub) {
-  const v = h('div', { class: 'v' });
-  if (value == null) v.textContent = '—'; else countUp(v, key, value, x => pct(x));
-  return h('div', { class: 'op-stat' }, h('div', { class: 'k' }, label), v, h('div', { class: 's' }, sub));
+function statTile(label, value, sub) {
+  return h('div', { class: 'op-stat' }, h('div', { class: 'k' }, label), h('div', { class: 'v' }, value == null ? '—' : pct(value)), h('div', { class: 's' }, sub));
 }
 
 /**
@@ -152,10 +150,10 @@ export function operatingSection({ curves, target, patientP, getThr, setThr, onT
     for (const b of presetBtns) b.setAttribute('aria-pressed', String(b.dataset.preset === active));
     chart.update();
     clear(stats).append(
-      statTile(`op-${target}-sens`, 'Sensitivity', m.sensitivity, `flags ${Math.round(m.sensitivity * 100)} of 100 patients with ${CONDITION[target]}`),
-      statTile(`op-${target}-spec`, 'Specificity', m.specificity, `clears ${Math.round(m.specificity * 100)} of 100 patients without it`),
-      statTile(`op-${target}-ppv`, 'PPV', m.PPV, 'of flagged patients have it'),
-      statTile(`op-${target}-npv`, 'NPV', m.NPV, 'of unflagged patients are free of it'));
+      statTile('Sensitivity', m.sensitivity, `flags ${Math.round(m.sensitivity * 100)} of 100 patients with ${CONDITION[target]}`),
+      statTile('Specificity', m.specificity, `clears ${Math.round(m.specificity * 100)} of 100 patients without it`),
+      statTile('PPV', m.PPV, 'of flagged patients have it'),
+      statTile('NPV', m.NPV, 'of unflagged patients are free of it'));
     const range = m.sensitivity_range
       ? ` Across the 5 cross-validation repeats: sensitivity ${pct(m.sensitivity_range[0])}–${pct(m.sensitivity_range[1])}, specificity ${pct(m.specificity_range[0])}–${pct(m.specificity_range[1])}.`
       : '';

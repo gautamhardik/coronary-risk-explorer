@@ -16,8 +16,6 @@ MODEL_PATHS = {
     "RCA": MODELS_DIR / "rca_final_pipeline.joblib"
 }
 
-DATA_PATH = BASE_DIR / "extention of Z-Alizadeh sani dataset.xlsx"
-PREPROCESSING_CONFIG_PATH = BASE_DIR / "preprocessing_config.json"
 FRONTEND_DIR = BASE_DIR / "frontend"
 HOLDOUT_CI_PATH = ARTIFACTS_DIR / "final_evaluation" / "holdout_metrics_with_ci.csv"
 
@@ -30,8 +28,14 @@ POSTPROCESSING_PATH = DEPLOYMENT_DIR / "v1_1_postprocessing.json"
 TRAINING_RANGES_PATH = DEPLOYMENT_DIR / "training_ranges.json"
 COLOR_BANDS_PATH = DEPLOYMENT_DIR / "probability_band_validity.csv"
 OPERATING_CURVES_PATH = DEPLOYMENT_DIR / "operating_curves.json"
+SUBGROUPS_PATH = DEPLOYMENT_DIR / "subgroup_performance.json"
 
-MODEL_VERSION = "1.1.0"
+# Precomputed from the development rows by tools/build_deployment_artifacts.py, so the service never needs the dataset.
+EXAMPLES_PATH = DEPLOYMENT_DIR / "example_patients.json"
+CATEGORY_SUPPORT_PATH = DEPLOYMENT_DIR / "category_support.json"
+
+MODEL_VERSION = "1.1.0"   # models + calibration + thresholds
+API_VERSION = "1.2.0"     # request/response contract
 TARGET_NAMES = ["Cath", "LAD", "LCX", "RCA"]
 VESSEL_NAMES = ["LAD", "LCX", "RCA"]
 TARGET_LABELS = {
@@ -56,24 +60,46 @@ PROBABILITY_DEFINITION = (
 
 
 # ---------------------------------------------------------------- runtime settings (environment variables)
+# A bad value stops the service at startup: silently falling back to a default could leave a limit switched off.
 def _env_bool(name: str, default: bool) -> bool:
-    return os.getenv(name, str(default)).strip().lower() in ("1", "true", "yes", "on")
-
-
-def _env_int(name: str, default: int) -> int:
-    try:
-        return int(os.getenv(name, str(default)))
-    except ValueError:
+    raw = os.getenv(name)
+    if raw is None or not raw.strip():
         return default
+    value = raw.strip().lower()
+    if value in ("1", "true", "yes", "on"):
+        return True
+    if value in ("0", "false", "no", "off"):
+        return False
+    raise ValueError(f"{name}={raw!r} is not a boolean (use true or false)")
+
+
+def _env_int(name: str, default: int, minimum: int) -> int:
+    raw = os.getenv(name)
+    if raw is None or not raw.strip():
+        return default
+    try:
+        value = int(raw)
+    except ValueError:
+        raise ValueError(f"{name}={raw!r} is not an integer") from None
+    if value < minimum:
+        raise ValueError(f"{name}={value} must be at least {minimum}")
+    return value
+
+
+def _env_log_level(name: str, default: str) -> str:
+    value = (os.getenv(name) or default).strip().upper()
+    if value not in ("DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"):
+        raise ValueError(f"{name}={value!r} is not a log level (DEBUG, INFO, WARNING, ERROR or CRITICAL)")
+    return value
 
 
 # Browser origins allowed to call the API cross-site (comma-separated). Empty = same-origin only, which is all the
 # bundled frontend needs.
 ALLOWED_ORIGINS = [o.strip() for o in os.getenv("CRE_ALLOWED_ORIGINS", "").split(",") if o.strip()]
-# POST /predict requests per client IP per minute (per worker process); 0 disables the limit.
-PREDICT_RATE_PER_MIN = _env_int("CRE_PREDICT_RATE_PER_MIN", 120)
+# POST /predict requests per client per minute (per worker process); 0 disables the limit.
+PREDICT_RATE_PER_MIN = _env_int("CRE_PREDICT_RATE_PER_MIN", 120, minimum=0)
 # Largest accepted request body. A full patient payload is about 2 KB.
-MAX_BODY_BYTES = _env_int("CRE_MAX_BODY_BYTES", 64 * 1024)
+MAX_BODY_BYTES = _env_int("CRE_MAX_BODY_BYTES", 64 * 1024, minimum=4096)
 # Interactive API docs at /docs and /redoc.
 ENABLE_DOCS = _env_bool("CRE_ENABLE_DOCS", True)
-LOG_LEVEL = os.getenv("CRE_LOG_LEVEL", "INFO").upper()
+LOG_LEVEL = _env_log_level("CRE_LOG_LEVEL", "INFO")

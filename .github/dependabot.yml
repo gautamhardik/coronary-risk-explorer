@@ -1,0 +1,7 @@
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+  # Python packages are updated by hand: the serialized models need the exact scikit-learn, XGBoost and NumPy versions.

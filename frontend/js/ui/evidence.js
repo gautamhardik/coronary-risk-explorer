@@ -18,7 +18,7 @@ function metricTable(perf) {
       h('tr', {}, h('td', { colspan: 5 }, h('strong', {}, 'One-time holdout (61 patients), frozen v1 at 0.50 — 95% CI'))),
       row('ROC-AUC', hold('ROC-AUC')), row('PR-AUC (AP)', hold('PR-AUC (AP)')), row('Sensitivity', hold('Sensitivity')),
       row('Specificity', hold('Specificity')), row('Brier score', hold('Brier')),
-      h('tr', {}, h('td', { colspan: 5 }, h('strong', {}, 'Served v1.1: calibrated, operating threshold — development nested CV'))),
+      h('tr', {}, h('td', { colspan: 5 }, h('strong', {}, 'Served v1.1: calibrated, operating threshold — development cross-validation'))),
       row('Sensitivity', dev('sensitivity')), row('Specificity', dev('specificity')), row('Balanced accuracy', dev('balanced_accuracy')),
       row('F1', dev('F1')), row('Calibration slope (ideal 1)', dev('calibration_slope')))));
 }
@@ -30,6 +30,16 @@ function bandTable(perf, target) {
     h('tbody', {}, rows.map(b => h('tr', {},
       h('td', {}, b.band), h('td', { class: 'num' }, b.n_per_repeat.toFixed(0)),
       h('td', { class: 'num' }, `${(b.mean_predicted * 100).toFixed(0)}%`), h('td', { class: 'num' }, `${(b.observed_rate * 100).toFixed(0)}%`))))));
+}
+
+function subgroupTable(sub, target) {
+  const rows = sub.rows.filter(r => r.target === target);
+  return h('div', { class: 'table-wrap grow' }, h('table', { class: 'data' },
+    h('thead', {}, h('tr', {}, h('th', {}, 'Group'), h('th', { class: 'num' }, 'Patients'), h('th', { class: 'num' }, 'ROC-AUC'), h('th', { class: 'num' }, 'Sens.'), h('th', { class: 'num' }, 'Spec.'))),
+    h('tbody', {}, rows.map(r => h('tr', {},
+      h('td', {}, `${r.attribute}: ${r.group}`), h('td', { class: 'num' }, String(r.n)),
+      h('td', { class: 'num' }, r.roc_auc.toFixed(2), h('div', { class: 'muted' }, r.roc_auc_ci95.map(v => v.toFixed(2)).join('–'))),
+      h('td', { class: 'num' }, r.sensitivity.toFixed(2)), h('td', { class: 'num' }, r.specificity.toFixed(2)))))));
 }
 
 function importanceBars(gi, target) {
@@ -51,6 +61,8 @@ export function renderEvidence(el, { performance, globalImportance, target }) {
       h('ul', { class: 'small muted' }, performance.notes.map(n => h('li', {}, n)))),
     h('div', { class: 'section' }, h('h3', {}, `Does each colour band mean what it says? (${NAME[t]})`), bandTable(performance, t),
       h('p', { class: 'small muted' }, 'Observed stenosis rate among development patients whose calibrated estimate fell in each band (nested cross-validation, averaged over 5 repeats).')),
+    performance.subgroups ? h('div', { class: 'section' }, h('h3', {}, `Does it work equally well for everyone? (${NAME[t]})`), subgroupTable(performance.subgroups, t),
+      h('p', { class: 'small muted' }, `${performance.subgroups.data} ${performance.subgroups.caution}`)) : null,
     globalImportance ? h('div', { class: 'section' }, h('h3', {}, `Most influential measurements overall (${NAME[t]})`), importanceBars(globalImportance, t),
       h('p', { class: 'small muted' }, "Share of the model's total mean |SHAP| across the 242 development patients.")) : null,
     h('div', { class: 'section small muted' },

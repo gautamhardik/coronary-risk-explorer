@@ -98,10 +98,10 @@ Code: <a href="https://github.com/gautamhardik/multimodal-hackathon-track-a">git
 
 <h3>Validation design</h3>
 <ul>
-  <li><b>Split:</b> 242 development / 61 holdout patients (stratified on <code>Cath</code>, seed 42). The holdout indices are written to <code>preprocessing_config.json</code> and the holdout stayed sealed until Notebook 6, where the frozen models were scored <b>exactly once</b>. No model, feature, hyperparameter or threshold decision used it.</li>
+  <li><b>Split:</b> 242 development / 61 holdout patients (stratified on <code>Cath</code>, seed 42). The holdout indices are written to <code>preprocessing_config.json</code> and the frozen models were scored on them <b>exactly once</b>, in Notebook 6. No model, feature, hyperparameter or threshold decision used them; only the exploratory plots of Notebook 1 covered all 303 patients.</li>
   <li><b>Development CV:</b> repeated stratified 5-fold × 5 repeats (25 folds), stratified separately for each target.</li>
   <li><b>Tuning:</b> nested CV (outer 5 × 3, inner 3 × 2) with Optuna TPE, 10 trials per outer fold, so reported development scores are not tuned on the folds they are measured on.</li>
-  <li><b>After the holdout</b> (Notebooks 7–8): development data only, nested CV. Calibration is monotone, so the holdout ROC-AUC and PR-AUC still describe the served models.</li>
+  <li><b>After the holdout</b> (Notebooks 7–8): development data only. Calibration and thresholds are nested; hyperparameters were tuned on all 242 patients, so these figures are mildly optimistic. Calibration is monotone, so the holdout ROC-AUC and PR-AUC still describe the served models.</li>
 </ul>
 
 <h2><span class="n">3</span>Models and evaluation</h2>
@@ -116,7 +116,7 @@ Code: <a href="https://github.com/gautamhardik/multimodal-hackathon-track-a">git
     <tr><td>RCA</td><td class="l">Random forest</td><td class="l">B one-hot</td><td class="l">150 trees, depth 3, max features log2</td><td>0.703 ± 0.047</td></tr>
   </tbody>
 </table>
-<p>Tree ensembles were preferred over a slightly better-scoring average of many models because they support <b>exact, real-time SHAP</b> (§4). The served version <b>v1.1</b> adds Platt calibration fitted on the development out-of-fold predictions and pre-declared operating thresholds: for Cath the highest threshold keeping development sensitivity ≥ 0.90 (rule-out safety), for the vessels Youden's J. Each pipeline's SHA-256 is checked against the release manifest when the service starts.</p>
+<p>Tree ensembles were preferred over a slightly better-scoring average of many models because they support <b>exact, real-time SHAP</b> (§4). The served version <b>v1.1</b> adds Platt calibration fitted on the development out-of-fold predictions and pre-declared operating thresholds: for Cath the highest threshold keeping development sensitivity ≥ 0.90 (its NPV is 0.76, so it does not rule out disease), for the vessels Youden's J. Each pipeline's SHA-256 is checked against the release manifest when the service starts.</p>
 
 <h3>One-time holdout results (frozen models, N = 61, threshold 0.50)</h3>
 <table>
@@ -137,7 +137,7 @@ Code: <a href="https://github.com/gautamhardik/multimodal-hackathon-track-a">git
 <p>Ranking quality (ROC-AUC) holds up from development to holdout, within the interval width for N = 61. At the naive 0.50 threshold LCX and RCA rarely flag, because their uncalibrated forests are over-cautious; this is what the v1.1 calibration and thresholds correct:</p>
 
 <table>
-  <thead><tr><th>Served v1.1 (development nested CV, 25 folds)</th><th>Cath</th><th>LAD</th><th>LCX</th><th>RCA</th></tr></thead>
+  <thead><tr><th>Served v1.1 (development CV, 25 folds)</th><th>Cath</th><th>LAD</th><th>LCX</th><th>RCA</th></tr></thead>
   <tbody>
     <tr><td>Operating threshold (calibrated probability)</td><td>0.562</td><td>0.549</td><td>0.374</td><td>0.372</td></tr>
     <tr><td>Sensitivity / specificity</td><td>0.904 / 0.739</td><td>0.818 / 0.731</td><td>0.701 / 0.643</td><td>0.698 / 0.592</td></tr>
@@ -206,7 +206,7 @@ Code: <a href="https://github.com/gautamhardik/multimodal-hackathon-track-a">git
   <g stroke="#7d7270" stroke-width="1.4" fill="none" marker-end="url(#a)"><path d="M166 74H212"/><path d="M416 62H462"/><path d="M462 92H416"/></g>
   <g fill="#7d7270" font-size="9.5"><text x="420" y="56">JSON</text><text x="420" y="106">inputs</text></g>
 </svg>
-<p class="cap"><b>Figure 6.</b> Data flow. Every number in the UI comes from the API; nothing is hard-coded in the frontend.</p>
+<p class="cap"><b>Figure 6.</b> Data flow. Every estimate and metric in the UI comes from the API.</p>
 
 <div class="two">
 <div>
@@ -222,7 +222,7 @@ Code: <a href="https://github.com/gautamhardik/multimodal-hackathon-track-a">git
     <tr><td><code>GET /health</code></td><td class="l">Status; 503 until models are loaded</td></tr>
   </tbody>
 </table>
-<p><b>Input schema</b> rejects unknown fields (so outcome labels can never be sent as inputs), impossible combinations (two chest-pain classes, current and ex-smoker, Lymph + Neut &gt; 100) and non-integer codes.</p>
+<p><b>Input schema</b> rejects unknown fields (so outcome labels can never be sent as inputs), <code>NaN</code>, impossible combinations (two chest-pain classes, current and ex-smoker, Lymph + Neut &gt; 100) and non-integer codes.</p>
 </div>
 <div>
 <h3>Real-time integration</h3>
@@ -238,16 +238,16 @@ Code: <a href="https://github.com/gautamhardik/multimodal-hackathon-track-a">git
 
 <h3>Engineering quality</h3>
 <ul>
-  <li><b>39 automated tests</b> (API contracts, leakage rejection, frozen-output regression, calibration monotonicity, SHAP additivity and units, security headers, rate limits); GitHub Actions runs them on every push, then builds and smoke-tests the Docker image.</li>
-  <li><b>Production hardening:</b> per-response CSP nonce, security headers, request-size limits, per-client rate limiting, request IDs, logs that never contain patient data, non-root container with a health check.</li>
-  <li><b>Offline-capable frontend:</b> Three.js, GSAP and fonts load from a CDN with integrity hashes and fall back to vendored copies when offline.</li>
+  <li><b>Automated tests</b> of the API, models and security, and of the running app in a real browser; a verifier checks that hashes, published metrics and the README agree with the shipped models. GitHub Actions runs them on every push and smoke-tests the Docker image.</li>
+  <li><b>Production hardening:</b> strict CSP, security headers, request-size and per-client rate limits, request IDs, logs without patient data or client addresses, hash-locked dependencies, non-root read-only container without the patient dataset.</li>
+  <li><b>Self-contained frontend:</b> Three.js, GSAP and fonts are bundled; the pages contact no other host.</li>
 </ul>
 
 <h2><span class="n">6</span>Usage</h2>
 <div class="two keep">
 <div>
 <p>Python 3.13. From the repository root:</p>
-<pre>pip install -r requirements-notebooks.txt
+<pre>pip install -r backend/requirements.txt
 uvicorn backend.app.main:app --port 8000</pre>
 <p>Open <code>http://localhost:8000</code> (overview) or <code>/app.html</code> (explorer). Or with Docker:</p>
 <pre>docker build -t coronary-risk-explorer .
@@ -255,7 +255,7 @@ docker run -p 8000:8000 coronary-risk-explorer</pre>
 </div>
 <div>
 <p><b>Using the explorer:</b> load one of five example patients or enter values; watch the estimates, artery colours and explanations update. Click an artery (or press 1–4) to focus it; drag to rotate, scroll to zoom, V cycles views, F full-screen, ? lists shortcuts. Use the Threshold tab to choose how cautious the flags are.</p>
-<p><b>Reproduce the models:</b> run Notebooks 1–8 in order; Notebook 6 verifies it reproduces the original one-time holdout predictions. Tests: <code>python -m pytest backend/tests -q</code>. Rebuild the meshes: <code>python tools/build_anatomy.py</code>.</p>
+<p><b>Reproduce the models:</b> install <code>requirements-notebooks.txt</code> and run Notebooks 1–8 in order; Notebook 6 verifies it reproduces the original one-time holdout predictions. Tests: <code>python -m pytest -q</code>. Rebuild the meshes: <code>python tools/build_anatomy.py</code>.</p>
 </div>
 </div>
 
@@ -263,6 +263,7 @@ docker run -p 8000:8000 coronary-risk-explorer</pre>
 <ul>
   <li><b>Small, single-centre cohort:</b> 303 patients referred for angiography (CAD prevalence 71%); estimates apply to similar referral populations, not to screening. External validation is needed.</li>
   <li><b>Wide holdout intervals:</b> 61 patients; one patient moves sensitivity or specificity by 2–6 points. The v1.1 threshold metrics are development estimates; testing them without bias needs new data.</li>
+  <li><b>Unequal performance:</b> in development, RCA ranking is near chance from age 60 (ROC-AUC 0.56 [0.46–0.68]) and LAD is weaker with diabetes (0.70 against 0.89). The app shows a warning beside the result for patients in either group.</li>
   <li><b>Weaker vessels:</b> LCX and RCA discrimination is moderate (ROC-AUC 0.70–0.73); left main disease is not modelled separately.</li>
   <li><b>Spectrum effects:</b> Q waves, wall-motion abnormality and reduced EF can reflect prior infarction, i.e. established disease.</li>
   <li><b>Reference anatomy:</b> the heart is one reference (right-dominant) anatomy, not the patient's; colour marks risk for the whole vessel, not a lesion location.</li>

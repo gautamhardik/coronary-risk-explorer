@@ -1,4 +1,6 @@
-# Serving + tests. Python 3.13.9 (the frozen .joblib pipelines were serialized with these exact versions).
+# Direct dependencies of the running service (Python 3.13.9; the frozen .joblib pipelines were serialized with these
+# exact versions). backend/requirements.lock pins everything they pull in, with hashes; regenerate it after a change:
+#   uv pip compile backend/requirements.txt -o backend/requirements.lock --universal --python-version 3.13 --generate-hashes --no-emit-package nvidia-nccl-cu12
 fastapi==0.136.3
 uvicorn[standard]==0.40.0
 pydantic==2.13.4
@@ -9,6 +11,3 @@ joblib==1.5.2
 pandas==2.3.3
 numpy==2.3.5
 scipy==1.16.3
-openpyxl==3.1.5
-pytest==8.4.2
-httpx==0.28.1

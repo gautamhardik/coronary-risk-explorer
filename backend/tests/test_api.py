@@ -1,8 +1,13 @@
+import base64
+import hashlib
+import json
+import re
+
 import pytest
 from fastapi.testclient import TestClient
 
 from backend.app.main import app
-from backend.tests.conftest import EXPECTED_UNCALIBRATED
+from backend.tests.conftest import EXPECTED_UNCALIBRATED, ROOT
 
 
 @pytest.fixture(scope="module")
@@ -90,25 +95,69 @@ def test_frontend_is_served(client):
         assert client.get(asset).status_code == 200
 
 
-def test_frontend_libraries_cdn_with_offline_fallback(client):
-    """Libraries load from the CDN when reachable and from /vendor otherwise (js/deps.js). The CDN files are pinned
-    by integrity hashes that must equal the vendored bytes, so both sources are byte-identical."""
-    import base64, hashlib, re
+def test_pages_use_only_bundled_libraries(client):
+    """No third-party request: a visit must not tell a CDN or font host that someone opened a clinical tool."""
     for path in ("/", "/app.html"):
         text = client.get(path).text
-        assert 'src="js/deps.js"' in text and "startApp(" in text, path
-        assert 'type="importmap"' not in text and 'type="module"' not in text, path   # only deps.js loads modules
-    deps = client.get("/js/deps.js").text
-    assert "cdn.jsdelivr.net/npm/three@0.170.0/" in deps and "./vendor/three/" in deps and "vendor/fonts/fonts.css" in deps
-    blocks = dict(re.findall(r"(three|gsap): \{(.*?)\n    \}", deps, re.S))
-    assert set(blocks) == {"three", "gsap"}
-    for pkg, block in blocks.items():
-        for file, sri in re.findall(r"'([^']+)': '(sha384-[^']+)'", block):
-            body = client.get(f"/vendor/{pkg}/{file}")
-            assert body.status_code == 200, file
-            assert "sha384-" + base64.b64encode(hashlib.sha384(body.content).digest()).decode() == sri, file
-    for asset in ("/vendor/fonts/fonts.css", "/vendor/fonts/Geist-normal-latin.woff2"):
-        assert client.get(asset).status_code == 200, asset
+        assert 'type="importmap"' in text and "./vendor/three/" in text
+        loaded = re.findall(r'<(?:script|link|img)[^>]*(?:src|href)="(https?:)?//[^"]*"', text)
+        assert not loaded, path
+
+
+def test_vendored_libraries_match_their_pinned_hashes():
+    vendor = ROOT / "frontend" / "vendor"
+    pins = json.loads((vendor / "integrity.json").read_text(encoding="utf-8"))
+    shipped = {p.relative_to(vendor).as_posix() for d in ("three", "gsap") for p in (vendor / d).rglob("*.js")}
+    assert shipped == set(pins)
+    for file, sri in pins.items():
+        digest = base64.b64encode(hashlib.sha384((vendor / file).read_bytes()).digest()).decode()
+        assert f"sha384-{digest}" == sri, file
+
+
+def test_performance_reports_subgroups(client):
+    sub = client.get("/performance").json()["subgroups"]
+    assert "holdout was not used" in sub["data"]
+    assert {r["target"] for r in sub["rows"]} == {"Cath", "LAD", "LCX", "RCA"}
+    for attribute in ("Sex", "Age", "Diabetes"):
+        for t in ("Cath", "LAD", "LCX", "RCA"):
+            assert sum(r["n"] for r in sub["rows"] if r["target"] == t and r["attribute"] == attribute) == 242
+
+
+def test_examples_disclose_that_they_are_training_patients(client):
+    data = client.get("/example-patients").json()
+    assert data["in_sample"] is True and "used to train" in data["note"]
+
+
+@pytest.mark.parametrize("value", ["NaN", "Infinity", "-Infinity", "1e999"])
+def test_non_finite_numbers_are_rejected_not_crashed(client, dev_patient, value):
+    body = json.dumps({**dev_patient, "Age": "@"}).replace('"@"', value)
+    r = client.post("/predict", content=body, headers={"Content-Type": "application/json"})
+    assert r.status_code == 422
+    assert r.json()["detail"][0]["loc"] == ["body", "Age"] and r.json()["request_id"]
+
+
+def test_validation_errors_do_not_echo_patient_values(client, dev_patient):
+    r = client.post("/predict", json={**dev_patient, "Weight": 987654})
+    assert r.status_code == 422 and "987654" not in r.text
+
+
+def test_flag_agrees_with_the_returned_numbers(client):
+    for p in client.get("/example-patients").json()["patients"]:
+        data = client.post("/predict", json=p["features"]).json()
+        for res in [data["overall_cad"], *data["vessels"].values()]:
+            assert res["flagged"] == (res["probability"] >= res["operating_threshold"])
+            assert (res["prediction"] == "Not flagged") == (not res["flagged"])
+            assert res["prediction"] != "Normal"
+
+
+def test_health_and_pages_answer_head(client):
+    for path in ("/health", "/", "/app.html"):
+        r = client.head(path)
+        assert r.status_code == 200, path
+
+
+def test_wrong_method_is_405(client):
+    assert client.get("/predict").status_code == 405
 
 
 def test_operating_curves_endpoint(client):
@@ -119,6 +168,6 @@ def test_operating_curves_endpoint(client):
         d = data["targets"][t]
         c = d["curve"]
         assert len(c["threshold"]) == len(c["sensitivity"]) == len(c["specificity"]) == 99
-        assert all(a >= b for a, b in zip(c["sensitivity"], c["sensitivity"][1:]))   # monotone in the threshold
+        assert all(a >= b for a, b in zip(c["sensitivity"][:-1], c["sensitivity"][1:], strict=True))   # monotone in the threshold
         assert abs(d["presets"]["default"]["threshold"] - post[t]["operating_threshold"]) < 1e-3
         assert d["presets"]["high_sensitivity"]["sensitivity"] >= 0.90

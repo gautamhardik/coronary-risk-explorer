@@ -1,3 +1,6 @@
+# Text files use LF everywhere, so checkouts are identical on Windows and Linux.
+* text=auto eol=lf
+
 # Keep third-party and binary artefacts byte-exact on every platform: js/deps.js pins the vendored files by
 # sha384 and the model registry verifies each pipeline's sha256, so no line-ending conversion may touch them.
 frontend/vendor/** -text

@@ -4,6 +4,7 @@ import numpy as np
 import pytest
 from pydantic import ValidationError
 
+from backend.app import shap_service
 from backend.app.config import POSTPROCESSING_PATH, TARGET_NAMES
 from backend.app.inference import InferenceEngine
 from backend.app.model_registry import ModelRegistry
@@ -50,7 +51,7 @@ def test_calibration_matches_artifact_and_is_monotone(response):
 def test_prediction_uses_operating_threshold(response):
     for target, res in _results(response).items():
         positive = "CAD" if target == "Cath" else "Stenotic"
-        assert res.prediction == (positive if res.probability >= res.operating_threshold else "Normal")
+        assert res.prediction == (positive if res.probability >= res.operating_threshold else "Not flagged")
 
 
 def test_shap_mapping_is_clinically_correct(response):
@@ -119,3 +120,39 @@ def test_invalid_inputs_rejected(dev_patient, override):
 def test_out_of_range_input_warns(engine, dev_patient):
     resp = engine.predict(PatientInput(**{**dev_patient, "Age": 95}))
     assert any(w.startswith("Age=95") for w in resp.input_warnings)
+
+
+def test_rarely_seen_finding_warns(engine, dev_patient):
+    """Only 1 of the 242 development patients had CHF, so the models cannot have learned what it means."""
+    base = engine.predict(PatientInput(**{**dev_patient, "CHF": "N"}))
+    rare = engine.predict(PatientInput(**{**dev_patient, "CHF": "Y"}))
+    assert not any(w.startswith("CHF=") for w in base.input_warnings)
+    assert any(w.startswith("CHF=Y was present in only 1 of 242") for w in rare.input_warnings)
+
+
+def test_inconsistent_explanation_is_refused(engine, dev_patient, monkeypatch):
+    monkeypatch.setattr(shap_service, "ADDITIVITY_TOLERANCE", -1.0)
+    with pytest.raises(RuntimeError, match="additivity"):
+        engine.predict(PatientInput(**dev_patient))
+
+
+@pytest.mark.parametrize("field, value", [("Age", float("nan")), ("LDL", float("inf"))])
+def test_non_finite_values_rejected(dev_patient, field, value):
+    with pytest.raises(ValidationError):
+        PatientInput(**{**dev_patient, field: value})
+
+
+def test_weak_subgroup_is_reported_with_the_result(engine, dev_patient):
+    """RCA ranking was near chance in development for patients aged 60 and over; younger patients get no such warning."""
+    older = engine.predict(PatientInput(**{**dev_patient, "Age": 60}))
+    younger = engine.predict(PatientInput(**{**dev_patient, "Age": 59}))
+    assert any("RCA" in w and "60 and over" in w for w in older.reliability_warnings)
+    assert not any("60 and over" in w for w in younger.reliability_warnings)
+
+
+def test_diabetes_lowers_confidence_in_the_lad_estimate_only(engine, dev_patient):
+    """LAD ranked patients with diabetes clearly worse than others (separate intervals); no other target did."""
+    base = {**dev_patient, "Age": 50}
+    diabetic = engine.predict(PatientInput(**{**base, "DM": 1})).reliability_warnings
+    assert len(diabetic) == 1 and "LAD" in diabetic[0] and "less reliable" in diabetic[0] and "0.89" in diabetic[0]
+    assert engine.predict(PatientInput(**{**base, "DM": 0})).reliability_warnings == []
