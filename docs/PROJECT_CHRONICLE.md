@@ -136,6 +136,7 @@ docker build -t coronary-risk-explorer .
 - **Commit:** all work since `4b2671c` committed to `production-hardening` and pushed at the owner's request; results of the GitHub checks are on the Actions page.
 - **First GitHub run failed** (run 51447779744) in "set up Python", before any test: `ubuntu-latest` is now 26.04, which has no Python 3.13.9. Fixed by pinning the jobs to `ubuntu-24.04`; all five jobs passed on commit `401f843` (run 51448124597).
 - **Main:** fast-forwarded to `production-hardening` at the owner's request.
+- **Repository renamed** by the owner's decision: `multimodal-hackathon-track-a` is now `coronary-risk-explorer` (github.com/gautamhardik/coronary-risk-explorer). Do not create a new repository with the old name: that would end GitHub's redirect. Link updated in `docs/project_documentation.html`, PDF rebuilt (6 pages). The local folder keeps the old name.
 - **Next:** replace the old YouTube link in README and PDF once the film is uploaded.
 
 ### S-2026-12-24 — Launch film
