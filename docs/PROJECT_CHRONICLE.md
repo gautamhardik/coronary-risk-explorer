@@ -100,6 +100,7 @@
 - Measure decorative effects without a graphics card too: blur, glass and endless animations cost more there than the 3D heart.
 - Long browser renders: do not let footage be cached, restart the browser regularly, and watch free memory.
 - Windows can throttle a long-running background server: `/predict` took 4.4 s instead of 0.06 s and browser tests timed out. Time `/predict` before blaming the code.
+- Pin the CI machine image as well as the Python version; `ubuntu-latest` changes underneath.
 - A hidden browser pane pauses animation frames: judge motion and frame rate in a visible or headed browser, not there.
 - Running the software-rendered 3D browser test next to other browser tests makes them time out; run it on its own.
 
@@ -134,6 +135,7 @@ docker build -t coronary-risk-explorer .
 - **Results:** 33 links, none broken; `tools.verify_artifacts` passes on the README tables; the API sample was run and prints the values shown; rendered locally in dark, light and 420 px wide. Backend 73 passed. Browser: 23 of 25 passed in the full run, the other 2 timed out on the throttled server and passed when rerun after it was restored.
 - **Not checked:** the page on GitHub itself (nothing is pushed).
 - **Commit:** all work since `4b2671c` committed to `production-hardening` and pushed at the owner's request; results of the GitHub checks are on the Actions page.
+- **First GitHub run failed** (run 51447779744) in "set up Python", before any test: `ubuntu-latest` is now 26.04, which has no Python 3.13.9. Fixed by pinning the jobs to `ubuntu-24.04`.
 - **Next:** update `main`; replace the old YouTube link in README and PDF once the film is uploaded.
 
 ### S-2026-12-24 — Launch film
