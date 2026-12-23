@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Coronary Risk Explorer: Project Documentation</title>
+<title>Coronaut: Project Documentation</title>
 <style>
   @font-face { font-family: Geist; src: url("../frontend/vendor/fonts/Geist-normal-latin.woff2") format("woff2"); font-weight: 100 900; }
   @font-face { font-family: "Instrument Serif"; font-style: italic; src: url("../frontend/vendor/fonts/InstrumentSerif-italic-latin.woff2") format("woff2"); }
@@ -54,14 +54,14 @@
 </head>
 <body>
 
-<h1>Coronary Risk Explorer: <em>Project Documentation</em></h1>
+<h1>Coronaut: <em>Project Documentation</em></h1>
 <div class="meta">Multimodal AI Hackathon 2026 · Track A: Cardiovascular Risk Visualization &amp; Prediction · <b>Hardik Gautam</b><br>
-Code: <a href="https://github.com/gautamhardik/coronary-risk-explorer">github.com/gautamhardik/coronary-risk-explorer</a> · Demo video: <span id="video-link">link in the submission form</span></div>
+Code: <a href="https://github.com/gautamhardik/coronaut">github.com/gautamhardik/coronaut</a> · Demo video: <span id="video-link">link in the submission form</span></div>
 
 <div class="disc"><b>Clinical safety.</b> Decision support and education only. Not a medical device, and not a substitute for clinical assessment or diagnostic imaging (coronary angiography). This notice is visible on every screen of the app.</div>
 
 <h2><span class="n">1</span>Overview</h2>
-<p>Coronary Risk Explorer predicts <b>overall coronary artery disease</b> (CAD, the dataset's <code>Cath</code> label) and <b>≥ 50% stenosis of the LAD, LCX and RCA</b> from 54 routine variables of one clinic visit: demographics, history, symptoms and examination, ECG, laboratory tests and echocardiography. Each estimate is calibrated, explained with exact SHAP values, and painted onto the matching coronary artery of a real anatomical 3D heart that users can rotate, zoom and select. The whole system is one web application with a FastAPI model service; inputs re-score in about 60 ms, so the heart and the explanations update while the user types.</p>
+<p>Coronaut predicts <b>overall coronary artery disease</b> (CAD, the dataset's <code>Cath</code> label) and <b>≥ 50% stenosis of the LAD, LCX and RCA</b> from 54 routine variables of one clinic visit: demographics, history, symptoms and examination, ECG, laboratory tests and echocardiography. Each estimate is calibrated, explained with exact SHAP values, and painted onto the matching coronary artery of a real anatomical 3D heart that users can rotate, zoom and select. The whole system is one web application with a FastAPI model service; inputs re-score in about 60 ms, so the heart and the explanations update while the user types.</p>
 
 <div class="kpis">
   <div class="kpi"><b>0.85</b><span>Overall CAD ROC-AUC on a sealed 61-patient holdout, tested once [95% CI 0.74–0.94]</span></div>
@@ -250,8 +250,8 @@ Code: <a href="https://github.com/gautamhardik/coronary-risk-explorer">github.co
 <pre>pip install -r backend/requirements.txt
 uvicorn backend.app.main:app --port 8000</pre>
 <p>Open <code>http://localhost:8000</code> (overview) or <code>/app.html</code> (explorer). Or with Docker:</p>
-<pre>docker build -t coronary-risk-explorer .
-docker run -p 8000:8000 coronary-risk-explorer</pre>
+<pre>docker build -t coronaut .
+docker run -p 8000:8000 coronaut</pre>
 </div>
 <div>
 <p><b>Using the explorer:</b> load one of five example patients or enter values; watch the estimates, artery colours and explanations update. Click an artery (or press 1–4) to focus it; drag to rotate, scroll to zoom, V cycles views, F full-screen, ? lists shortcuts. Use the Threshold tab to choose how cautious the flags are.</p>

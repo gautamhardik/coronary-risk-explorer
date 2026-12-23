@@ -87,10 +87,10 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-      - run: docker build -t coronary-risk-explorer .
+      - run: docker build -t coronaut .
       - name: Smoke-test the container (read-only, no capabilities)
         run: |
-          docker run -d --name cre -p 8000:8000 --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges coronary-risk-explorer
+          docker run -d --name cre -p 8000:8000 --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges coronaut
           for i in $(seq 1 60); do
             [ "$(docker inspect -f '{{.State.Health.Status}}' cre)" = healthy ] && break
             sleep 2

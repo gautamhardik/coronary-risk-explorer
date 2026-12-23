@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/img/readme/banner.jpg" alt="Coronary Risk Explorer: calibrated, explained estimates of coronary artery disease, artery by artery" width="100%">
+  <img src="docs/img/readme/banner.jpg" alt="Coronaut: calibrated, explained estimates of coronary artery disease, artery by artery" width="100%">
 </p>
 
 <h1 align="center">See coronary risk, artery by artery</h1>
@@ -25,7 +25,7 @@
   <a href="docs/Project_Documentation.pdf"><b>Documentation (PDF)</b></a>
 </p>
 
-Coronary Risk Explorer turns **54 routine measurements** (symptoms, history, ECG, echocardiography and blood tests) into four
+Coronaut turns **54 routine measurements** (symptoms, history, ECG, echocardiography and blood tests) into four
 calibrated estimates: **overall coronary artery disease**, and narrowing of at least 50% in each major artery, the **LAD**, **LCX** and **RCA**.
 It paints them onto a real 3D heart and shows which measurements drove each one.
 
@@ -69,8 +69,8 @@ uvicorn backend.app.main:app --port 8000
 Or with Docker:
 
 ```bash
-docker build -t coronary-risk-explorer .
-docker run -p 8000:8000 coronary-risk-explorer
+docker build -t coronaut .
+docker run -p 8000:8000 coronaut
 ```
 
 | Open | To see |
@@ -454,7 +454,7 @@ The container runs as a non-root user, needs no write access, and reports its he
 <details>
 <summary><b>Container and configuration</b></summary>
 
-**Container:** `Dockerfile` builds a `python:3.13.9-slim-bookworm` image from the hash-checked lock file, with only the runtime files (models, deployment artifacts, frontend). The patient dataset is not in the image. The container needs no write access or capabilities: `docker run -p 8000:8000 --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges coronary-risk-explorer`. It runs as a non-root user with 2 uvicorn workers (`WEB_CONCURRENCY`) and has a health check on `/health`.
+**Container:** `Dockerfile` builds a `python:3.13.9-slim-bookworm` image from the hash-checked lock file, with only the runtime files (models, deployment artifacts, frontend). The patient dataset is not in the image. The container needs no write access or capabilities: `docker run -p 8000:8000 --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges coronaut`. It runs as a non-root user with 2 uvicorn workers (`WEB_CONCURRENCY`) and has a health check on `/health`.
 
 **Configuration (environment variables; an invalid value stops the service at startup):**
 

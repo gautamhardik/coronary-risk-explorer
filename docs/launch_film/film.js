@@ -322,8 +322,7 @@ const whip = (at, x = 0.3, y = 0, d = 0.34) => { tl.fromTo(S.post, { bx: 0, by: 
   tl.fromTo(S.heart, { s: 2.6 }, { s: 1.7, duration: 1.3, ease: 'expo.out' }, a);
   to(S.heart, { ry: 0.5 }, a, 4, 'none');
   tl.fromTo(S.rings, { a: 0, s: 0.4 }, { a: 1, s: 1.75, duration: 1.5, ease: 'expo.out' }, a);
-  title(s, 'Coronary Risk', { y: 292, size: 236, at: a + 0.75, from: 'depth', stagger: 0.03, dur: 1.1, out: b, to: 'zoom' });
-  title(s, '<em class="g">Explorer</em>', { y: 492, size: 296, at: a + 1.3, from: 'depth', stagger: 0.045, dur: 1.2, out: b + 0.04, to: 'zoom' });
+  title(s, 'Coro<em class="g">naut</em>', { y: 340, size: 400, at: a + 0.95, from: 'depth', stagger: 0.045, dur: 1.2, out: b + 0.04, to: 'zoom' });
   small(s, 'See coronary risk, artery by artery', { y: 830, at: a + 1.7, out: b - 0.1 });
   to(S.bars, { k: 0 }, a, 0.9, 'expo.out');
   to(S.safety, { a: 1 }, a + 1.6, 0.6);
@@ -521,7 +520,7 @@ const TAGS = {};
   tl.fromTo(S.rings, { a: 0, s: 0.3 }, { a: 0.9, s: 1.9, duration: 1.8, ease: 'expo.out' }, a);
   tl.fromTo(S.heart, { s: 2.8 }, { s: 1.3, duration: 1.6, ease: 'expo.out' }, a); to(S.heart, { ry: 0.75 }, a, b - a, 'none');
   to(S.heart, { light: 0.6 }, a + 1, 2);
-  title(s, 'Coronary Risk <em class="g">Explorer</em>', { y: 560, size: 186, at: a + 1.0, from: 'depth', stagger: 0.022, dur: 1.2 });
+  title(s, 'Coro<em class="g">naut</em>', { y: 500, size: 250, at: a + 1.0, from: 'depth', stagger: 0.022, dur: 1.2 });
   title(s, 'See coronary risk, artery by artery.', { y: 764, size: 62, at: a + 3.0, stagger: 0.012 });
   small(s, 'For decision support and education only', { y: 878, at: a + 4.2, style: { color: '#dfe3f2' } });
   small(s, 'Not a diagnostic device or a substitute for clinical assessment or coronary angiography.', { y: 918, at: a + 4.4, style: { textTransform: 'none' } }).style.fontSize = '21px';

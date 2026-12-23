@@ -27,7 +27,7 @@ CACHE_DIR = Path(__file__).resolve().parent / '.bodyparts3d_cache'
 BASE_URL = 'https://dbarchive.biosciencedbc.jp/data/bodyparts3d/LATEST/'
 ZIP_NAME = 'partof_BP3D_4.0_obj_99.zip'
 ATTRIBUTION = ('BodyParts3D, (c) The Database Center for Life Science, licensed under CC Attribution 4.0 International. '
-               'Cropped, simplified and regrouped for the Coronary Risk Explorer.')
+               'Cropped, simplified and regrouped for Coronaut.')
 TARGET_RADIUS = 3.15          # matches the schematic heart, so camera framing is identical
 
 # FMA concept ids (PART-OF tree). Each group is the union of the listed concepts' element meshes.

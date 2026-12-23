@@ -1,6 +1,6 @@
-# Coronary Risk Explorer: API + frontend in one image.
-#   docker build -t coronary-risk-explorer .
-#   docker run -p 8000:8000 coronary-risk-explorer      ->  http://localhost:8000
+# Coronaut: API + frontend in one image.
+#   docker build -t coronaut .
+#   docker run -p 8000:8000 coronaut      ->  http://localhost:8000
 # Exact Python version: the .joblib pipelines were serialized with it (see backend/requirements.txt).
 FROM python:3.13.9-slim-bookworm
 

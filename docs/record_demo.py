@@ -30,7 +30,7 @@ GAP = 0.28   # silence between sentences
 # ------------------------------------------------------------------ script: scene -> (chapter, sentences)
 SAY = {
     'title': ('Introduction', [
-        'Welcome to Coronary Risk Explorer, built for the Multimodal AI Hackathon, Track A.',
+        'Welcome to Coronaut, built for the Multimodal AI Hackathon, Track A.',
         'It estimates the risk of coronary artery disease from routine clinical data, shows it on a 3D heart, and explains every number.',
         'It is for decision support and education only. It is not a diagnostic device.']),
     'hero': ('Landing page', [
@@ -416,7 +416,7 @@ async def find_vessels(browser):
 
 # ------------------------------------------------------------------ scenes
 async def s_title(d):
-    await d.card(CARD % (URL, 'Coronary Risk <em>Explorer</em>', 'Coronary artery disease risk from routine clinical data, artery by artery, on a 3D heart.<br>Multimodal AI Hackathon 2026 · Track A', SAFETY))
+    await d.card(CARD % (URL, 'Coro<em>naut</em>', 'Coronary artery disease risk from routine clinical data, artery by artery, on a 3D heart.<br>Multimodal AI Hackathon 2026 · Track A', SAFETY))
     await d.done(0.2)
 
 

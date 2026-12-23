@@ -1,4 +1,4 @@
-# Project Chronicle — Coronary Risk Explorer (Track A)
+# Project Chronicle — Coronaut (Track A; called Coronary Risk Explorer until 2026-12-24)
 
 > **Last updated:** 2026-12-24 · **Status:** DONE (audit, hardening, visual redesign, launch film and README) · **Headline result:** holdout ROC-AUC Cath 0.854 / LAD 0.794 / LCX 0.730 / RCA 0.701 (N = 61, scored once)
 
@@ -101,6 +101,7 @@
 - Long browser renders: do not let footage be cached, restart the browser regularly, and watch free memory.
 - Windows can throttle a long-running background server: `/predict` took 4.4 s instead of 0.06 s and browser tests timed out. Time `/predict` before blaming the code.
 - Pin the CI machine image as well as the Python version; `ubuntu-latest` changes underneath.
+- 4K video work: one job at a time, encode in pieces and join without re-encoding; opening 20 inputs at once exhausts memory.
 - A hidden browser pane pauses animation frames: judge motion and frame rate in a visible or headed browser, not there.
 - Running the software-rendered 3D browser test next to other browser tests makes them time out; run it on its own.
 
@@ -124,10 +125,19 @@ python -m tools.verify_artifacts --refit
 python -m ml.subgroup_eval                       # needs requirements-notebooks.txt
 python docs/capture_screenshots.py http://127.0.0.1:8000   # app must be running; needs Chrome
 python docs/build_pdf.py https://youtu.be/r0koyhQuqb0
-docker build -t coronary-risk-explorer .
+docker build -t coronaut .
 ```
 
 ## 13. Session Log (newest first)
+### S-2026-12-24c — Renamed to Coronaut
+- **Intent (owner):** rename the app, the GitHub repository and both launch videos, without filming again.
+- **Changes:** app pages, README, PDF, Docker image name, CI, test, documentation pictures; `docs/launch_film/` (`film.js` titles, `voice.py` lines `c2`/`m2`, `timeline.json`). Internal names are unchanged (`CRE_*` settings).
+- **Repository:** `coronary-risk-explorer` is now `coronaut` (github.com/gautamhardik/coronaut). Both older addresses redirect; do not reuse either name.
+- **Videos:** only 2,124 of 5,160 frames were changed: title and closing screen redrawn; elsewhere the film engine drew the app header with the old and the new name and only that area was replaced. Two lines spoken again with the same voice; music and effects are bit-identical. Replaced: `demo-video/launch.mp4`, `launch.srt`, `launch-thumbnail.jpg`, owner's `Downloads/Launch videos/launch-4k.mp4`.
+- **Results:** untouched frames against the previous film: mean PSNR 50.5 dB, lowest 36.7 (ffmpeg); 5,160 frames, −14.2 LUFS; Whisper hears "Coronaut" in both places. Backend 73 and browser 25 passed; `tools.verify_artifacts` and ruff pass.
+- **Problems:** three parallel 4K jobs left 1.1 GB of memory free (stopped at once). One lean job, reused images and piece-by-piece export fixed it.
+- **Still says the old name:** `demo-video/demo.mp4` (the long walkthrough) and the credit text inside `heart.glb` / `thorax.glb`.
+
 ### S-2026-12-24b — README redesign
 - **Intent:** a visually appealing README; move the 4K film to the owner's launch-video folder.
 - **Changes:** `~` `README.md` (banner, clips, diagram, results chart, short visible text; all reference tables kept, in fold-out sections); `+` `docs/readme_assets.py`, `docs/img/readme/*`; `~` `frontend/css/landing.css` (tail of the italic "y" was cut off on phones), `frontend/css/app.css` (keyboard-shortcut button hidden on touch screens).

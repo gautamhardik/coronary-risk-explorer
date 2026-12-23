@@ -21,7 +21,7 @@ async def main(video):
         await page.pdf(path=str(HERE / 'Project_Documentation.pdf'), format='A4', print_background=True,
                        display_header_footer=True, header_template='<span></span>',
                        footer_template='<div style="font: 7pt Segoe UI, sans-serif; color: #9a8f8c; width: 100%; text-align: center;">'
-                                       'Coronary Risk Explorer · <span class="pageNumber"></span> / <span class="totalPages"></span></div>',
+                                       'Coronaut · <span class="pageNumber"></span> / <span class="totalPages"></span></div>',
                        margin={'top': '13mm', 'bottom': '14mm', 'left': '14mm', 'right': '14mm'}, prefer_css_page_size=False)
         await b.close()
 

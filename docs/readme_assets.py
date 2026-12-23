@@ -40,10 +40,10 @@ def banner(b):
     page.wait_for_selector('.try-toggle')
     page.add_style_tag(content=CSS + """body.landing>*:not(#stage):not(.bn){display:none!important}#stage{opacity:1!important}
       .bn{position:fixed;inset:0;z-index:9;padding:0 0 0 84px;display:grid;align-content:center;background:linear-gradient(90deg,rgba(5,6,10,.72),rgba(5,6,10,.25) 48%,transparent 62%)}
-      .bn .se{font-size:128px;line-height:.92;margin:0;text-shadow:0 4px 40px rgba(5,6,10,.7)}.bn em{text-shadow:none}.bn p{margin:26px 0 0;font-size:25px;color:#c9cfe0;max-width:680px;line-height:1.45}
+      .bn .se{font-size:208px;line-height:.86;margin:0;text-shadow:0 4px 40px rgba(5,6,10,.7)}.bn em{text-shadow:none}.bn p{margin:26px 0 0;font-size:25px;color:#c9cfe0;max-width:680px;line-height:1.45}
       .bn .k{margin:0 0 20px;font-size:16px;letter-spacing:.22em;text-transform:uppercase;color:#ff8a94}""")
     page.evaluate("""() => { const d = document.createElement('div'); d.className = 'bn'; d.innerHTML = `<p class="k">54 measurements · 4 models · one 3D heart</p>
-      <h1 class="se">Coronary Risk<br><em>Explorer</em></h1><p>Calibrated, explained estimates of coronary artery disease, artery by artery.</p>`; document.body.append(d); }""")
+      <h1 class="se">Coro<em>naut</em></h1><p>Calibrated, explained estimates of coronary artery disease, artery by artery.</p>`; document.body.append(d); }""")
     page.wait_for_timeout(6200)
     choice = ROOT / 'demo-video' / 'banner'   # git-ignored
     choice.mkdir(parents=True, exist_ok=True)

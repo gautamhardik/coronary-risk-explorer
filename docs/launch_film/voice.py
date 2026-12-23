@@ -8,7 +8,7 @@ LINES = {
     'a1': 'Every heartbeat depends on three small arteries.',
     'a2': 'And when one of them narrows... it can go unnoticed.',
     'b1': 'So, what if an ordinary clinic visit could tell you more?',
-    'c1': 'Meet Coronary Risk Explorer.',
+    'c2': 'Meet Coronaut.',
     'd1': 'Fifty-four routine measurements. Four models. And one heart, in three dimensions.',
     'e1': 'Every major artery gets its own estimate, painted right onto real anatomy.',
     'f1': 'Turn it. Move in close. Look right through the chest.',
@@ -18,7 +18,7 @@ LINES = {
     'j1': "And when an estimate shouldn't be trusted? It tells you.",
     'k1': 'Tested once, on patients it had never seen.',
     'l1': 'On your desk. On your phone. By day, or by night.',
-    'm1': 'Coronary Risk Explorer. See coronary risk, artery by artery.',
+    'm2': 'Coronaut. See coronary risk, artery by artery.',
 }
 
 if __name__ == '__main__':
