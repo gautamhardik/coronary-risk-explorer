@@ -57,6 +57,13 @@ It paints them onto a real 3D heart and shows which measurements drove each one.
 <sub>The clips show real model output for an example patient from the training data, so the estimates look more certain than they would for a new patient.
 A “what if” shows how the model responds, not what a treatment would do.</sub>
 
+
+
+https://github.com/user-attachments/assets/ef7a521d-2ec0-43a6-806b-19eea9332894
+
+
+
+
 ## Quick start
 
 You need **Python 3.13** (built with 3.13.9; the saved models depend on the pinned versions). From the repository root:
