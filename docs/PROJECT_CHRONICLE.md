@@ -6,7 +6,7 @@
 
 ## 0. Briefing (read this first)
 - **Task:** estimate overall CAD (`Cath`) and stenosis of the LAD, LCX and RCA from 54 clinical inputs, and show them on a 3D heart with exact SHAP explanations (Multimodal AI Hackathon 2026, Track A).
-- **Where we are:** the app works end to end, has been audited and hardened, and both pages were visually redesigned on 2026-12-23 (S-2026-12-23c). All changes since commit `4b2671c` were committed to branch `production-hardening` on 2026-12-24; and `main` was fast-forwarded to it the same day, after the GitHub checks passed.
+- **Where we are:** the app works end to end, has been audited and hardened, and both pages were visually redesigned on 2026-12-23 (S-2026-12-23c). All changes since commit `7455a68` were committed to branch `production-hardening` on 2026-12-24; and `main` was fast-forwarded to it the same day, after the GitHub checks passed.
 - **What the system is:** four frozen scikit-learn/XGBoost pipelines + Platt calibration, a FastAPI service, and a no-build web page (Three.js, GSAP). Meshes come from BodyParts3D.
 - **Main strategic fact:** 242 development patients are the limit, not the modelling. About 30 candidates × 10 procedures gave at most +0.02 ROC-AUC, none significant.
 - **Weakest point:** RCA ranking is near chance from age 60 (ROC-AUC 0.56, 95% CI 0.46–0.68, development).
@@ -130,10 +130,11 @@ docker build -t coronaut .
 
 ## 13. Session Log (newest first)
 ### S-2026-12-24d — Last check of the repository
-- **Intent (owner):** final review; keep only files the repository needs. The owner added the launch film to the README on GitHub (`4f48a4e`).
+- **Intent (owner):** final review; keep only files the repository needs. The owner added the launch film to the README on GitHub (`872e8ca`).
 - **Changes:** `-` `docs/launch_film/`, `docs/record_demo.py` (moved to git-ignored `demo-video/`; they need footage that is not in the repository), `-` `Track A.pdf` (the organisers' document; kept locally); `~` `README.md` (heading for the film, video wording), `docs/AUDIT.md`, `.gitignore`, `.gitattributes` (outdated comment).
 - **Kept on purpose:** every file under `artifacts/` is written or read by a notebook, the service or a check; `docs/*.py` rebuild the PDF and pictures.
 - **Results:** the film in the README is the renamed 86 s cut (ffprobe, three frames viewed). No secrets, personal paths, caches or broken local links in tracked files. Backend 73 and browser 25 passed; `tools.verify_artifacts` and ruff pass.
+- **History (owner's decision):** three commit messages from 2026-10-01 were tidied, so commit ids from that day on changed; the ids quoted here and in `docs/AUDIT.md` are the new ones. All 18 commits keep the same files, authors and dates (compared one by one). Copies cloned earlier must be cloned again. Backup of the previous history: `demo-video/history-backup/` (git-ignored).
 - **Next:** licence; YouTube link; three Dependabot pull requests (CI actions only).
 
 ### S-2026-12-24c — Renamed to Coronaut
@@ -150,8 +151,8 @@ docker build -t coronaut .
 - **Changes:** `~` `README.md` (banner, clips, diagram, results chart, short visible text; all reference tables kept, in fold-out sections); `+` `docs/readme_assets.py`, `docs/img/readme/*`; `~` `frontend/css/landing.css` (tail of the italic "y" was cut off on phones), `frontend/css/app.css` (keyboard-shortcut button hidden on touch screens).
 - **Results:** 33 links, none broken; `tools.verify_artifacts` passes on the README tables; the API sample was run and prints the values shown; rendered locally in dark, light and 420 px wide. Backend 73 passed. Browser: 23 of 25 passed in the full run, the other 2 timed out on the throttled server and passed when rerun after it was restored.
 - **Not checked:** the page on GitHub itself (nothing is pushed).
-- **Commit:** all work since `4b2671c` committed to `production-hardening` and pushed at the owner's request; results of the GitHub checks are on the Actions page.
-- **First GitHub run failed** (run 51447779744) in "set up Python", before any test: `ubuntu-latest` is now 26.04, which has no Python 3.13.9. Fixed by pinning the jobs to `ubuntu-24.04`; all five jobs passed on commit `401f843` (run 51448124597).
+- **Commit:** all work since `7455a68` committed to `production-hardening` and pushed at the owner's request; results of the GitHub checks are on the Actions page.
+- **First GitHub run failed** (run 51447779744) in "set up Python", before any test: `ubuntu-latest` is now 26.04, which has no Python 3.13.9. Fixed by pinning the jobs to `ubuntu-24.04`; all five jobs passed on commit `987fedf` (run 51448124597).
 - **Main:** fast-forwarded to `production-hardening` at the owner's request.
 - **Repository renamed** by the owner's decision: `multimodal-hackathon-track-a` is now `coronary-risk-explorer` (github.com/gautamhardik/coronary-risk-explorer). Do not create a new repository with the old name: that would end GitHub's redirect. Link updated in `docs/project_documentation.html`, PDF rebuilt (6 pages). The local folder keeps the old name.
 - **Next:** replace the old YouTube link in README and PDF once the film is uploaded.
@@ -197,7 +198,7 @@ docker build -t coronaut .
 - **Results:** see `docs/AUDIT.md`. Backend tests 39 → 72 passing; 19 browser tests pass against the container; 642 fuzzed predictions without a failure; no known vulnerabilities in the locked dependencies (pip-audit 2.10.1).
 - **Second pass:** an independent review found nine further defects, mostly out-of-date numbers in less obvious places; all fixed (`docs/AUDIT.md`, R1–R9). A first version of the R1 test passed even with the bug present; it was rewritten and checked against the bug.
 - **Problems & causes:** the subgroup run took 19 minutes and test servers started slowly because file access for new Python processes was slow on this machine (about 0.5 s per standard-library import), not because of the app: the container is healthy in about 9 s.
-- **Closing state:** `docs/AUDIT.md` corrected to say that R7 and the phone part of R6 have no browser test; final run 72 backend and 19 browser tests passing, verifier and lint clean; test containers, image and preview servers removed; nothing committed (HEAD still `4b2671c`).
+- **Closing state:** `docs/AUDIT.md` corrected to say that R7 and the phone part of R6 have no browser test; final run 72 backend and 19 browser tests passing, verifier and lint clean; test containers, image and preview servers removed; nothing committed (HEAD still `7455a68`).
 - **Decisions:** bundled libraries only; `prediction` says `Not flagged` instead of `Normal` (API contract 1.2.0); models unchanged.
 - **Next:** §2.
 

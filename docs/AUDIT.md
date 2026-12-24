@@ -1,6 +1,6 @@
 # Audit: Coronaut (named Coronary Risk Explorer at the time)
 
-Audited at commit `4b2671c` on 2026-12-23. Evidence marked "Reproduced" was observed by running the code, the API or the
+Audited at commit `7455a68` on 2026-12-23. Evidence marked "Reproduced" was observed by running the code, the API or the
 page; the rest was established from the code or artifact named. **Every finding below is fixed unless the last section says
 otherwise.** The fixes are guarded by `backend/tests`, `e2e` and `tools/verify_artifacts.py`.
 
