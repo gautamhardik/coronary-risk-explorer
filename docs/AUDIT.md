@@ -130,6 +130,6 @@ These cannot be fixed in code, or need a decision from the project owner.
 | **Hyperparameters not nested (S1), holdout seen in exploration (S3)** | Facts about how the study was run; now disclosed. |
 | **Missing measurements** | All inputs are required, because the training data had no missing values to learn from. |
 | **No sign-in** | The service is open to anyone who can reach it. Put it behind an authenticating proxy for anything but a public demo. |
-| **Old wording and video** | Notebook 7 still says "rule-out safety" (kept as executed), and the demo video linked in the documentation shows the interface before this audit; a new recording is made with `docs/record_demo.py`. |
+| **Old wording and video** | Notebook 7 still says "rule-out safety" (kept as executed), and the demo video linked in the documentation shows the interface before this audit. The film in the README shows the current one. |
 | **No licence file** | The repository does not say how others may use it. Choosing a licence is the owner's decision. |
 | **`Obesity` can contradict BMI** | Accepted with a warning, as in the source data (1 of 303 rows does this). The bundled page always derives it. |

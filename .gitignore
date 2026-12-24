@@ -41,11 +41,9 @@ htmlcov/
 .idea/
 .DS_Store
 Thumbs.db
-.claude/
 
 # Vendored front-end libraries must be committed (three.js lives under a build/ folder)
 !frontend/vendor/**/build/
 
-# Demo video production (multi-GB raw captures and renders; final videos are shared via YouTube)
+# Video production: scripts, raw captures and renders stay on the owner's computer
 demo-video/
-brag-output/

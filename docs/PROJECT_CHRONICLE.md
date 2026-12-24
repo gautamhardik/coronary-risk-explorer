@@ -17,14 +17,14 @@
 | Item | Value |
 | :--- | :--- |
 | Goal | Interactive 3D view of model-estimated coronary risk, with explanations; decision support and education only |
-| Brief | `Track A.pdf` (documentation at most 6 pages) |
+| Brief | The organisers' `Track A.pdf` (not in the repository since 2026-12-24; the owner has it): documentation at most 6 pages, a 3–10 minute YouTube video |
 | Success metric | ROC-AUC on the 61-patient holdout, one-time evaluation (Notebook 6) |
 | Constraints | No dedicated GPU in the browser; must be explainable in real time |
 
 ## 2. Current State & Next Steps
 **Live / pending:** nothing running except the app server on port 8000, left on for the owner (rate limit off, local only).
 **Prioritised queue:**
-1. **[P1]** Upload the launch film and replace the old YouTube link in README and PDF (`python docs/build_pdf.py <url>`) — *done when:* both point to the new video.
+1. **[P1]** Decide whether the YouTube link in README and PDF (video from before the redesign) should be replaced; if so, upload a new one and run `python docs/build_pdf.py <url>` — *done when:* both point to the new video. The launch film itself has been in the README since 2026-12-24.
 2. **[P1]** Choose a licence — *done when:* a `LICENSE` file exists.
 3. **[P2]** Collect or obtain external patients — *done when:* v1.1 thresholds and subgroups are tested on unseen data.
 
@@ -57,8 +57,8 @@
 | Screenshots | `docs/img/`, retaken with `docs/capture_screenshots.py` | current |
 | Audit | `docs/AUDIT.md` | current |
 | README pictures and clips | `docs/readme_assets.py` | `docs/img/readme/` (about 4 MB) |
-| Launch film | `docs/launch_film/` | `demo-video/launch.mp4`, `launch.srt`, `launch-thumbnail.jpg`; 86 s (git-ignored; 2026-12-24). The 4K version was moved to the owner's `Downloads/Launch videos/launch-4k.mp4`. Footage and frames deleted; stems and voice takes kept in `demo-video/film/` |
-| Demo video (full walkthrough) | `docs/record_demo.py` | `demo-video/demo.mp4`, `demo.srt`, `chapters.txt` (git-ignored; final, 2026-12-24) |
+| Launch film (86 s) | Scripts in `demo-video/launch_film/` (git-ignored, owner's computer only) | 720p copy plays in the README (GitHub attachment, 22.9 MB). 4K copy: `crononaut.mp4` in the owner's launch-video folder. `launch.srt`, `launch-thumbnail.jpg`, stems and voice takes in `demo-video/`; the 1080p `launch.mp4` is no longer there |
+| Demo video (full walkthrough) | `demo-video/record_demo.py` (git-ignored) | `demo-video/demo.mp4`, `demo.srt`, `chapters.txt` (git-ignored; still shows the old name) |
 
 ## 6. Results Ledger
 | ID | Date | What changed | Result | Verdict |
@@ -108,7 +108,7 @@
 ## 11. Known Issues & Uncertainties
 - See "What remains open" in `docs/AUDIT.md`.
 - No browser test covers the 3D tooltip refresh, the clearing of start-up error messages (R7) or the out-of-date message on phones (part of R6).
-- Notebook 7 still says "rule-out safety" (kept as executed); the YouTube video linked in README and PDF shows the interface from before the redesign (the new one is not uploaded).
+- Notebook 7 still says "rule-out safety" (kept as executed); the YouTube video linked in README and PDF shows the interface from before the redesign (the README also shows the current film).
 - Redesign: checked in Chrome only, at 1440×900 and 390×844; the gradual step-down (`StoryScene._adapt`) and card tilt have no automated test (light mode and click-to-beat do); frame rate on weaker GPUs `[UNVERIFIED]`.
 - The two reliability-warning rules were written after seeing the subgroup table: descriptive, not validated.
 - Whether 22 threads reproduce the Cath model on a machine with fewer cores was not tested `[UNVERIFIED]`.
@@ -129,6 +129,13 @@ docker build -t coronaut .
 ```
 
 ## 13. Session Log (newest first)
+### S-2026-12-24d — Last check of the repository
+- **Intent (owner):** final review; keep only files the repository needs. The owner added the launch film to the README on GitHub (`4f48a4e`).
+- **Changes:** `-` `docs/launch_film/`, `docs/record_demo.py` (moved to git-ignored `demo-video/`; they need footage that is not in the repository), `-` `Track A.pdf` (the organisers' document; kept locally); `~` `README.md` (heading for the film, video wording), `docs/AUDIT.md`, `.gitignore`, `.gitattributes` (outdated comment).
+- **Kept on purpose:** every file under `artifacts/` is written or read by a notebook, the service or a check; `docs/*.py` rebuild the PDF and pictures.
+- **Results:** the film in the README is the renamed 86 s cut (ffprobe, three frames viewed). No secrets, personal paths, caches or broken local links in tracked files. Backend 73 and browser 25 passed; `tools.verify_artifacts` and ruff pass.
+- **Next:** licence; YouTube link; three Dependabot pull requests (CI actions only).
+
 ### S-2026-12-24c — Renamed to Coronaut
 - **Intent (owner):** rename the app, the GitHub repository and both launch videos, without filming again.
 - **Changes:** app pages, README, PDF, Docker image name, CI, test, documentation pictures; `docs/launch_film/` (`film.js` titles, `voice.py` lines `c2`/`m2`, `timeline.json`). Internal names are unchanged (`CRE_*` settings).

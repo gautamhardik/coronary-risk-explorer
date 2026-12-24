@@ -57,12 +57,11 @@ It paints them onto a real 3D heart and shows which measurements drove each one.
 <sub>The clips show real model output for an example patient from the training data, so the estimates look more certain than they would for a new patient.
 A “what if” shows how the model responds, not what a treatment would do.</sub>
 
+### Watch the film
 
+86 seconds, best with sound.
 
 https://github.com/user-attachments/assets/ef7a521d-2ec0-43a6-806b-19eea9332894
-
-
-
 
 ## Quick start
 
@@ -529,7 +528,7 @@ ruff check .
 | `tools/build_deployment_artifacts.py` | Rebuilds the example patients and category counts the API serves |
 | `tools/build_anatomy.py` | Rebuilds the `.glb` files from BodyParts3D (fetches only the ~7 MB of parts it needs) |
 | `artifacts/` | Frozen pipelines, SHAP artifacts, evaluation tables, v1.1 post-processing, figures |
-| `docs/` | Project documentation, [audit report](docs/AUDIT.md), and the scripts that make the PDF, screenshots, README pictures and videos |
+| `docs/` | Project documentation, [audit report](docs/AUDIT.md), and the scripts that make the PDF, screenshots and README pictures |
 
 </details>
 
@@ -552,7 +551,7 @@ jupyter nbconvert --to notebook --execute --inplace 07_Development_Only_Improvem
 </details>
 
 **More to read:** the 6-page [project documentation](docs/Project_Documentation.pdf) (rebuild it with `python docs/build_pdf.py [video_url]`) and the [audit report](docs/AUDIT.md), which lists every known weakness and how it was handled.
-A [demo video](https://youtu.be/r0koyhQuqb0) shows the interface before the December 2026 redesign; `python docs/record_demo.py` records a new one from the running app.
+An earlier [walkthrough on YouTube](https://youtu.be/r0koyhQuqb0) shows the interface before the December 2026 redesign.
 
 ## Limitations
 
