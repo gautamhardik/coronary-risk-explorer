@@ -135,7 +135,8 @@ docker build -t coronaut .
 - **Kept on purpose:** every file under `artifacts/` is written or read by a notebook, the service or a check; `docs/*.py` rebuild the PDF and pictures.
 - **Results:** the film in the README is the renamed 86 s cut (ffprobe, three frames viewed). No secrets, personal paths, caches or broken local links in tracked files. Backend 73 and browser 25 passed; `tools.verify_artifacts` and ruff pass.
 - **History (owner's decision):** three commit messages from 2026-10-01 were tidied, so commit ids from that day on changed; the ids quoted here and in `docs/AUDIT.md` are the new ones. All 18 commits keep the same files, authors and dates (compared one by one). Copies cloned earlier must be cloned again. Backup of the previous history: `demo-video/history-backup/` (git-ignored).
-- **Next:** licence; YouTube link; three Dependabot pull requests (CI actions only).
+- **Dependabot:** pull requests 1 and 3 were rebuilt on the new history (one file each, checks pass). Number 2 (`setup-python`) had not been rebuilt at the time of writing, although asked twice: do not merge it while it lists 108 changed files; close it instead.
+- **Next:** licence; YouTube link; the three Dependabot pull requests (CI actions only).
 
 ### S-2026-12-24c — Renamed to Coronaut
 - **Intent (owner):** rename the app, the GitHub repository and both launch videos, without filming again.
