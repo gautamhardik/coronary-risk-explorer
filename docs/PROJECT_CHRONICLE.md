@@ -22,7 +22,7 @@
 | Constraints | No dedicated GPU in the browser; must be explainable in real time |
 
 ## 2. Current State & Next Steps
-**Live / pending:** nothing running except the app server on port 8000, left on for the owner (rate limit off, local only).
+**Live / pending:** nothing running. Start the app with the command in §12.
 **Prioritised queue:**
 1. **[P1]** Decide whether the YouTube link in README and PDF (video from before the redesign) should be replaced; if so, upload a new one and run `python docs/build_pdf.py <url>` — *done when:* both point to the new video. The launch film itself has been in the README since 2026-12-24.
 2. **[P1]** Choose a licence — *done when:* a `LICENSE` file exists.
